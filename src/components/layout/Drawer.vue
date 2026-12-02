@@ -24,7 +24,11 @@
       </button>
     </div>
 
-    <div class="nav-pane-inner">
+    <div
+      class="nav-pane-inner"
+      :class="{ 'is-scrolling': isSidebarScrolling }"
+      @scroll="onSidebarScroll"
+    >
       <!-- 状态筛选组 (Fluent Navigation Items) -->
       <div class="nav-section">
         <div class="section-header-flex clickable" @click="filterCollapsed = !filterCollapsed">
@@ -182,6 +186,7 @@
               :key="tg.name"
               :class="{ active: state.selectedTag === tg.name }"
               @click="toggleTag(tg.name)"
+              @contextmenu.prevent="!tg.isUntagged && onTagContextMenu(tg.name)"
               :title="tg.label"
             >
               <div class="active-indicator"></div>
@@ -284,8 +289,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { state, formatDisplayPath, setPathAlias, openPrompt, showToast } from '../../stores/transmission';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { state, formatDisplayPath, setPathAlias, renameLabel, openPrompt, showToast, normalizeDirectoryPath } from '../../stores/transmission';
 import { useEscapeKey } from '../../composables/useEscapeKey';
 import { TorrentStatus } from '../../api/types';
 import { t } from '../../locales';
@@ -305,6 +310,43 @@ function loadSavedSidebarWidth(): number {
 
 const sidebarWidth = ref(loadSavedSidebarWidth());
 const isResizing = ref(false);
+const isSidebarScrolling = ref(false);
+let scrollHighlightTimer: ReturnType<typeof setTimeout> | null = null;
+let drawerMediaQuery: MediaQueryList | null = null;
+
+function onSidebarScroll() {
+  isSidebarScrolling.value = true;
+  if (scrollHighlightTimer) clearTimeout(scrollHighlightTimer);
+  scrollHighlightTimer = setTimeout(() => {
+    isSidebarScrolling.value = false;
+    scrollHighlightTimer = null;
+  }, 800);
+}
+
+function handleDrawerBreakpointChange(e: MediaQueryListEvent | MediaQueryList) {
+  if (!e.matches && state.sidebarOpen) {
+    state.sidebarOpen = false;
+  }
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    drawerMediaQuery = window.matchMedia('(max-width: 1024px)');
+    handleDrawerBreakpointChange(drawerMediaQuery);
+    drawerMediaQuery.addEventListener('change', handleDrawerBreakpointChange);
+  }
+});
+
+onUnmounted(() => {
+  if (scrollHighlightTimer) {
+    clearTimeout(scrollHighlightTimer);
+    scrollHighlightTimer = null;
+  }
+  if (drawerMediaQuery) {
+    drawerMediaQuery.removeEventListener('change', handleDrawerBreakpointChange);
+    drawerMediaQuery = null;
+  }
+});
 
 const sidebarStyle = computed(() => {
   if (state.sidebarCollapsed) return {};
@@ -417,10 +459,29 @@ const tagGroups = computed(() => {
   return list;
 });
 
+function onTagContextMenu(tag: string) {
+  openPrompt({
+    title: t('sidebar.renameTagTitle'),
+    label: t('sidebar.renameTagLabel', { tag }),
+    value: tag,
+    placeholder: t('sidebar.renameTagPlaceholder'),
+    confirmText: t('common.save'),
+    validate: (val) => {
+      if (val.includes(',')) return t('sidebar.renameTagCommaError');
+      return null;
+    },
+    onConfirm: async (val) => {
+      const next = val.trim();
+      if (!next || next === tag) return true;
+      return await renameLabel(tag, next);
+    },
+  });
+}
+
 const folderGroups = computed(() => {
   const map: Record<string, number> = {};
   for (const item of state.torrents) {
-    const dir = item.downloadDir?.trim() || '';
+    const dir = normalizeDirectoryPath(item.downloadDir);
     if (dir) {
       map[dir] = (map[dir] || 0) + 1;
     }
@@ -613,6 +674,14 @@ function clearGroupFilter() {
   scrollbar-color: var(--fluent-border-divider) transparent;
 }
 
+.nav-pane-inner:hover {
+  scrollbar-color: var(--fluent-border-strong) transparent;
+}
+
+.nav-pane-inner.is-scrolling {
+  scrollbar-color: var(--fluent-accent) transparent;
+}
+
 .nav-pane-inner::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -627,7 +696,13 @@ function clearGroupFilter() {
   border-radius: 3px;
 }
 
-.nav-pane-inner::-webkit-scrollbar-thumb:hover {
+.nav-pane-inner:hover::-webkit-scrollbar-thumb {
+  background: var(--fluent-border-strong);
+}
+
+.nav-pane-inner.is-scrolling::-webkit-scrollbar-thumb,
+.nav-pane-inner::-webkit-scrollbar-thumb:hover,
+.nav-pane-inner::-webkit-scrollbar-thumb:active {
   background: var(--fluent-accent);
 }
 
@@ -905,20 +980,13 @@ function clearGroupFilter() {
 .text-danger { color: var(--md-error) !important; }
 .text-muted { color: var(--md-text-secondary) !important; }
 
-/* 移动端全屏半透明遮罩 */
+/* 移动端全屏半透明遮罩（默认隐藏，仅在窄屏断点生效） */
 .mobile-drawer-backdrop {
+  display: none;
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
   z-index: 998;
-  animation: backdropFadeIn 0.2s ease-out;
-}
-
-@keyframes backdropFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .mobile-drawer-header {
@@ -967,6 +1035,10 @@ function clearGroupFilter() {
 
 /* 移动端抽屉遮罩与侧边栏 */
 @media (max-width: 1024px) {
+  .mobile-drawer-backdrop {
+    display: block;
+  }
+
   .fluent-navigation-pane {
     position: fixed;
     top: 0;

@@ -141,12 +141,7 @@
 }
 
 .backstage-page {
-  animation: backstagePageIn 0.18s ease-out;
-}
-
-@keyframes backstagePageIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  min-width: 0;
 }
 
 .backstage-body {
@@ -336,6 +331,10 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--md-text-primary);
+}
+
+.panel > h3 {
+  margin-bottom: 12px;
 }
 
 .panel-head p {
@@ -531,16 +530,6 @@
 
 .repo-link:hover {
   text-decoration: underline;
-}
-
-.backstage-fade-enter-active,
-.backstage-fade-leave-active {
-  transition: opacity 0.16s ease;
-}
-
-.backstage-fade-enter-from,
-.backstage-fade-leave-to {
-  opacity: 0;
 }
 
 @media (max-width: 768px) {

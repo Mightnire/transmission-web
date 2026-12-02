@@ -104,9 +104,9 @@
       </div>
 
       <!-- 异常报警条 (仅存在错误时显示) -->
-      <div class="error-notice" v-if="torrent.error !== 0">
+      <div class="error-notice" v-if="torrent.error !== 0 || torrent.errorString" :title="torrent.errorString || ''">
         <FluentIcon name="error_outline" class="mini-icon" />
-        <span class="error-text">{{ torrent.errorString || t('sidebar.errors') }}</span>
+        <span class="error-text">{{ formattedErrorText || t('sidebar.errors') }}</span>
       </div>
 
       <!-- 4. 底部快捷操作栏 (Fluent 2 现代微质感按钮) -->
@@ -176,8 +176,14 @@ import {
 } from '../../stores/transmission';
 import { t } from '../../locales';
 import { rpc } from '../../api/rpc';
+import { formatTorrentError } from '../../core/errors';
 
 const props = defineProps<{ torrent: Torrent }>();
+
+const formattedErrorText = computed(() => {
+  if (props.torrent.error === 0 && !props.torrent.errorString) return '';
+  return formatTorrentError(props.torrent.error, props.torrent.errorString).message;
+});
 
 const isSelected = computed(() => {
   return state.selectedIds.includes(props.torrent.id) || state.selectedId === props.torrent.id;

@@ -338,6 +338,7 @@ import {
   describeError,
   closePrompt,
   closeConfirm,
+  normalizeDirectoryPath,
 } from '../../stores/transmission';
 import { rpc } from '../../api/rpc';
 import { t } from '../../locales';
@@ -451,7 +452,7 @@ async function submitPrompt() {
     if (result === false) return;
     closePrompt();
   } catch (err: any) {
-    promptError.value = err?.message || String(err);
+    promptError.value = describeError(err);
     showToast(t('common.failed', { error: promptError.value }), 'error');
   } finally {
     isPromptSubmitting.value = false;
@@ -531,11 +532,12 @@ function closeRename() {
 }
 
 async function submitLocation() {
-  if (!targetId.value || !newLocation.value.trim()) return;
+  const targetLocation = normalizeDirectoryPath(newLocation.value);
+  if (!targetId.value || !targetLocation) return;
   isSubmitting.value = true;
   try {
     const ids = state.selectedIds.length > 0 ? state.selectedIds : [targetId.value];
-    await rpc.torrentSetLocation(ids, newLocation.value.trim(), moveData.value);
+    await rpc.torrentSetLocation(ids, targetLocation, moveData.value);
     await fetchTorrents();
     closeLocation();
     showToast(t('toast.locationChanged'), 'success');
@@ -600,7 +602,6 @@ function formatDuration(sec = 0): string {
   right: 0;
   bottom: 0;
   background-color: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;

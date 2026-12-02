@@ -126,7 +126,7 @@
               <div class="name-cell-wrapper">
                 <span
                   class="name-text"
-                  :title="torrent.errorString ? `${torrent.name}\n\n[${t('status.error')}] ${torrent.errorString}` : torrent.name"
+                  :title="torrent.errorString ? `${torrent.name}\n\n[${t('status.error')}] ${getFormattedErrorText(torrent)}` : torrent.name"
                 >{{ torrent.name }}</span>
                 <button
                   type="button"
@@ -139,9 +139,9 @@
                   <FluentIcon name="tune" class="custom-rule-icon" />
                 </button>
               </div>
-              <div class="fluent-error-pill" v-if="torrent.error !== 0 || torrent.errorString" :title="torrent.errorString">
+              <div class="fluent-error-pill" v-if="torrent.error !== 0 || torrent.errorString" :title="getFormattedErrorTitle(torrent)">
                 <FluentIcon name="error_outline" class="pill-icon" />
-                <span class="pill-text">{{ torrent.errorString || t('status.error') }}</span>
+                <span class="pill-text">{{ getFormattedErrorText(torrent) || t('status.error') }}</span>
               </div>
             </template>
 
@@ -163,7 +163,7 @@
             </template>
 
             <template v-else-if="col.id === 'statustext'">
-              <span class="fluent-status-badge" :class="getStatusBadgeClass(torrent)" :title="torrent.errorString || ''">
+              <span class="fluent-status-badge" :class="getStatusBadgeClass(torrent)" :title="getFormattedErrorTitle(torrent)">
                 {{ getStatusDisplayText(torrent) }}
               </span>
             </template>
@@ -245,7 +245,10 @@
             <template v-else-if="col.id === 'uploadLimit'">{{ formatLimit(torrent.uploadLimited, torrent.uploadLimit) }}</template>
 
             <template v-else-if="col.id === 'error'">
-              <span :class="torrent.errorString ? 'text-danger' : 'text-muted'">{{ torrent.errorString || '—' }}</span>
+              <span
+                :class="torrent.errorString || torrent.error !== 0 ? 'text-danger' : 'text-muted'"
+                :title="getFormattedErrorTitle(torrent)"
+              >{{ getFormattedErrorText(torrent) || '—' }}</span>
             </template>
 
             <template v-else-if="col.id === 'comment'">
@@ -439,6 +442,7 @@ import {
 import { Torrent, TorrentStatus, Priority } from '../../api/types';
 import { t } from '../../locales';
 import { rpc } from '../../api/rpc';
+import { formatTorrentError } from '../../core/errors';
 
 const headerMenu = reactive({
   open: false,
@@ -571,6 +575,7 @@ function onColumnDragStart(event: DragEvent, id: string) {
   dropBeforeId.value = null;
   dropAfterLast.value = false;
   dragGhost.value = { label: columnLabel(id), x: event.clientX + 12, y: event.clientY + 12 };
+  event.dataTransfer?.setData('application/x-transmission-col', id);
   event.dataTransfer?.setData('text/plain', id);
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
 }
@@ -972,6 +977,20 @@ function getDisplayPercent(item: Torrent): number {
     return (item.recheckProgress || 0) * 100;
   }
   return (item.percentDone || 0) * 100;
+}
+
+function getFormattedErrorText(item: Torrent): string {
+  if (item.error === 0 && !item.errorString) return '';
+  return formatTorrentError(item.error, item.errorString).message;
+}
+
+function getFormattedErrorTitle(item: Torrent): string {
+  if (item.error === 0 && !item.errorString) return '';
+  const formatted = formatTorrentError(item.error, item.errorString);
+  if (formatted.raw && formatted.raw !== formatted.message) {
+    return `${formatted.message}\n${formatted.raw}`;
+  }
+  return formatted.message || formatted.raw;
 }
 
 function getStatusDisplayText(item: Torrent): string {

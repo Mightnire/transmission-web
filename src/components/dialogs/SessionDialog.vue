@@ -140,6 +140,7 @@
                         <PathCombobox
                           v-model="rule.from"
                           placeholder="/media/AiDisk_a1"
+                          :showQuickPaths="false"
                         />
                       </td>
                       <td class="arrow-cell">→</td>
@@ -168,6 +169,95 @@
               <div class="empty-alias-hint" v-else>
                 <FluentIcon name="drive_file_rename_outline" class="empty-icon text-muted" />
                 <span>{{ t('session.ui.noAliases') }}</span>
+              </div>
+
+              <div class="divider"></div>
+
+              <!-- 5. 快捷路径 -->
+              <div class="card-header-row">
+                <div>
+                  <h4 class="sub-title" style="margin-bottom: 4px;">{{ t('session.ui.quickPaths') }}</h4>
+                  <p class="desc-text">{{ t('session.ui.quickPathsDesc') }}</p>
+                </div>
+                <div class="header-btns quick-paths-header-btns">
+                  <label class="form-check quick-path-switch">
+                    <input type="checkbox" v-model="form.quickPathsEnabled" />
+                    <span>{{ t('session.ui.enableQuickPaths') }}</span>
+                  </label>
+                  <label class="form-check quick-path-switch" :class="{ 'is-disabled': !form.quickPathsEnabled }">
+                    <input type="checkbox" v-model="form.quickPathsShowFreeSpace" :disabled="!form.quickPathsEnabled" />
+                    <span>{{ t('session.ui.showQuickPathFreeSpace') }}</span>
+                  </label>
+                  <button type="button" class="md-btn md-btn-flat mini-btn primary" @click="addQuickPathRule">
+                    <FluentIcon name="add" class="btn-icon" />
+                    <span>{{ t('session.ui.addQuickPath') }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="alias-table-wrapper" v-if="form.quickPaths.length > 0">
+                <table class="alias-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 52%;">{{ t('session.ui.quickPathPath') }}</th>
+                      <th style="width: 48%;">{{ t('session.ui.quickPathRemark') }}</th>
+                      <th class="col-quick-actions"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(rule, idx) in form.quickPaths" :key="idx">
+                      <td class="alias-from-cell">
+                        <PathCombobox
+                          v-model="rule.path"
+                          placeholder="/media/AiDisk_a1/Movies"
+                          :showQuickPaths="false"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          class="alias-input"
+                          v-model="rule.remark"
+                          :placeholder="t('session.ui.quickPathRemarkPlaceholder')"
+                        />
+                      </td>
+                      <td class="col-quick-actions">
+                        <div class="quick-path-actions">
+                          <button
+                            type="button"
+                            class="alias-order-btn"
+                            :disabled="idx === 0"
+                            @click="moveQuickPathRule(idx, -1)"
+                            :title="t('session.ui.moveUp')"
+                          >
+                            <FluentIcon name="arrow_upward" />
+                          </button>
+                          <button
+                            type="button"
+                            class="alias-order-btn"
+                            :disabled="idx === form.quickPaths.length - 1"
+                            @click="moveQuickPathRule(idx, 1)"
+                            :title="t('session.ui.moveDown')"
+                          >
+                            <FluentIcon name="arrow_downward" />
+                          </button>
+                          <button
+                            type="button"
+                            class="alias-delete-btn"
+                            @click="removeQuickPathRule(idx)"
+                            :title="t('common.delete')"
+                          >
+                            <FluentIcon name="delete" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="empty-alias-hint" v-else>
+                <FluentIcon name="bolt" class="empty-icon text-muted" />
+                <span>{{ t('session.ui.noQuickPaths') }}</span>
               </div>
             </div>
           </section>
@@ -578,6 +668,7 @@ import {
   fetchSession,
   formatBytes,
   formatDisplayPath,
+  normalizeDirectoryPath,
   showToast,
   describeError,
   saveUIPreferences,
@@ -677,6 +768,9 @@ const form = reactive({
   pollIntervalTorrents: state.uiPreferences.pollIntervalTorrents,
   pollIntervalStats: state.uiPreferences.pollIntervalStats,
   pathAliases: [] as Array<{ from: string; to: string }>,
+  quickPathsEnabled: state.uiPreferences.quickPathsEnabled,
+  quickPathsShowFreeSpace: state.uiPreferences.quickPathsShowFreeSpace,
+  quickPaths: [] as Array<{ path: string; remark: string }>,
 
   speedLimitDownEnabled: false,
   speedLimitDown: 0,
@@ -791,6 +885,12 @@ function initForm(s: any) {
   form.pollIntervalTorrents = state.uiPreferences.pollIntervalTorrents;
   form.pollIntervalStats = state.uiPreferences.pollIntervalStats;
   form.pathAliases = (state.uiPreferences.pathAliases || []).map((r) => ({ ...r }));
+  form.quickPathsEnabled = Boolean(state.uiPreferences.quickPathsEnabled);
+  form.quickPathsShowFreeSpace = Boolean(state.uiPreferences.quickPathsShowFreeSpace);
+  form.quickPaths = (state.uiPreferences.quickPaths || []).map((r) => ({
+    path: r.path || '',
+    remark: r.remark || '',
+  }));
 
   form.speedLimitDownEnabled = s['speed-limit-down-enabled'] || false;
   form.speedLimitDown = s['speed-limit-down'] || 0;
@@ -854,17 +954,34 @@ function removePathAliasRule(index: number) {
   form.pathAliases.splice(index, 1);
 }
 
+function addQuickPathRule() {
+  form.quickPaths.push({ path: '', remark: '' });
+}
+
+function removeQuickPathRule(index: number) {
+  form.quickPaths.splice(index, 1);
+}
+
+function moveQuickPathRule(index: number, delta: -1 | 1) {
+  const target = index + delta;
+  if (target < 0 || target >= form.quickPaths.length) return;
+  const list = form.quickPaths;
+  const current = list[index];
+  list[index] = list[target];
+  list[target] = current;
+}
+
 function autoDetectPaths() {
-  const existingFroms = new Set(form.pathAliases.map((r) => r.from.trim()));
+  const existingFroms = new Set(form.pathAliases.map((r) => normalizeDirectoryPath(r.from)).filter(Boolean));
   const discovered = new Set<string>();
 
   if (state.session?.['download-dir']) {
-    discovered.add(state.session['download-dir'].trim());
+    const def = normalizeDirectoryPath(state.session['download-dir']);
+    if (def) discovered.add(def);
   }
   for (const t of state.torrents) {
-    if (t.downloadDir && t.downloadDir.trim()) {
-      discovered.add(t.downloadDir.trim());
-    }
+    const dir = normalizeDirectoryPath(t.downloadDir);
+    if (dir) discovered.add(dir);
   }
 
   let added = 0;
@@ -977,14 +1094,42 @@ async function saveSettings() {
     return;
   }
 
-  state.uiPreferences.showTrackerGroup = form.showTrackerGroup;
-  state.uiPreferences.showTagGroup = form.showTagGroup;
-  state.uiPreferences.showFolderGroup = form.showFolderGroup;
-  state.uiPreferences.showSpeedInTitle = form.showSpeedInTitle;
-  state.uiPreferences.pollIntervalTorrents = Math.max(1, form.pollIntervalTorrents || 3);
-  state.uiPreferences.pollIntervalStats = Math.max(1, form.pollIntervalStats || 3);
-  state.uiPreferences.pathAliases = form.pathAliases.filter((r) => r.from && r.from.trim());
-  saveUIPreferences();
+  // 6. 快捷路径校验与归一化（忽略全空行；有备注无路径、非绝对路径或重复路径均阻断保存并提示）
+  const normalizedQuickPaths: Array<{ path: string; remark: string }> = [];
+  const seenQuickPaths = new Map<string, number>();
+  for (let i = 0; i < form.quickPaths.length; i++) {
+    const path = normalizeDirectoryPath(form.quickPaths[i].path);
+    const remark = (form.quickPaths[i].remark || '').trim();
+    if (!path && !remark) continue;
+    if (!path) {
+      showToast(t('common.failed', { error: t('session.ui.quickPathMissingPath', { row: i + 1 }) }), 'error');
+      return;
+    }
+    if (!isSafeAbsolutePath(path)) {
+      showToast(t('common.failed', { error: t('session.ui.quickPathInvalidPath', { row: i + 1, path }) }), 'error');
+      return;
+    }
+    const existingRow = seenQuickPaths.get(path);
+    if (existingRow !== undefined) {
+      showToast(
+        t('common.failed', { error: t('session.ui.quickPathDuplicate', { row: i + 1, firstRow: existingRow, path }) }),
+        'error'
+      );
+      return;
+    }
+    seenQuickPaths.set(path, i + 1);
+    normalizedQuickPaths.push({ path, remark });
+  }
+
+  // 7. 路径别名规则也统一归一化前缀并去重
+  const normalizedAliases: Array<{ from: string; to: string }> = [];
+  const seenAliases = new Set<string>();
+  for (const rule of form.pathAliases) {
+    const from = normalizeDirectoryPath(rule.from);
+    if (!from || seenAliases.has(from)) continue;
+    seenAliases.add(from);
+    normalizedAliases.push({ from, to: (rule.to || '').trim() });
+  }
 
   const payload: any = {
     'speed-limit-down-enabled': form.speedLimitDownEnabled,
@@ -1027,9 +1172,10 @@ async function saveSettings() {
 
   // 路径合法性校验
   if (form.downloadDir && form.downloadDir.trim()) {
-    const trimmed = form.downloadDir.trim();
+    const trimmed = normalizeDirectoryPath(form.downloadDir);
     if (isSafeAbsolutePath(trimmed)) {
       payload['download-dir'] = trimmed;
+      form.downloadDir = trimmed;
     } else {
       showToast(t('common.failed', { error: '下载保存路径必须为合法的绝对路径！' }), 'error');
       return;
@@ -1037,14 +1183,30 @@ async function saveSettings() {
   }
 
   if (form.incompleteDirEnabled && form.incompleteDir && form.incompleteDir.trim()) {
-    const trimmed = form.incompleteDir.trim();
+    const trimmed = normalizeDirectoryPath(form.incompleteDir);
     if (isSafeAbsolutePath(trimmed)) {
       payload['incomplete-dir'] = trimmed;
+      form.incompleteDir = trimmed;
     } else {
       showToast(t('common.failed', { error: '未完成目录必须为合法的绝对路径！' }), 'error');
       return;
     }
   }
+
+  // 所有校验通过后再原子保存前端 UI 偏好设置
+  state.uiPreferences.showTrackerGroup = form.showTrackerGroup;
+  state.uiPreferences.showTagGroup = form.showTagGroup;
+  state.uiPreferences.showFolderGroup = form.showFolderGroup;
+  state.uiPreferences.showSpeedInTitle = form.showSpeedInTitle;
+  state.uiPreferences.pollIntervalTorrents = Math.max(1, form.pollIntervalTorrents || 3);
+  state.uiPreferences.pollIntervalStats = Math.max(1, form.pollIntervalStats || 3);
+  state.uiPreferences.pathAliases = normalizedAliases;
+  form.pathAliases = normalizedAliases.map((r) => ({ ...r }));
+  state.uiPreferences.quickPathsEnabled = form.quickPathsEnabled;
+  state.uiPreferences.quickPathsShowFreeSpace = form.quickPathsShowFreeSpace;
+  state.uiPreferences.quickPaths = normalizedQuickPaths;
+  form.quickPaths = normalizedQuickPaths.map((r) => ({ ...r }));
+  saveUIPreferences();
 
   if (form.blocklistEnabled && form.blocklistUrl && form.blocklistUrl.trim()) {
     payload['blocklist-url'] = form.blocklistUrl.trim();
@@ -1730,6 +1892,54 @@ useEscapeKey(() => {
 .col-actions {
   width: 36px;
   text-align: center;
+}
+
+.col-quick-actions {
+  width: 88px;
+  text-align: center;
+}
+
+.quick-paths-header-btns {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.quick-path-switch {
+  margin-right: 4px;
+}
+
+.quick-path-switch.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.quick-path-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.alias-order-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--fluent-text-muted);
+  padding: 4px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.alias-order-btn:hover:not(:disabled) {
+  color: var(--fluent-accent);
+  background-color: var(--fluent-bg-hover);
+}
+
+.alias-order-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 
 .alias-delete-btn {

@@ -1016,8 +1016,8 @@
 
     <!-- 移动端操作面板：把 Ribbon 的常用命令收进底部弹出层 -->
     <Teleport to="body">
-      <div class="mobile-sheet-backdrop" v-if="mobileMenuOpen" @click="mobileMenuOpen = false"></div>
-      <div class="mobile-sheet" v-if="mobileMenuOpen" @click.stop>
+      <div class="mobile-sheet-backdrop mobile-only" v-if="mobileMenuOpen" @click="mobileMenuOpen = false"></div>
+      <div class="mobile-sheet mobile-only" v-if="mobileMenuOpen" @click.stop>
         <div class="mobile-sheet-handle"></div>
         <div class="mobile-sheet-title">{{ t('ribbon.moreActions') }}</div>
         <div class="mobile-sheet-grid">
@@ -1236,9 +1236,22 @@ const menuPos = reactive({ top: 0, left: 0 });
 
 const isBrandBreathing = ref(false);
 
+let mobileMediaQuery: MediaQueryList | null = null;
+
+function handleMobileSheetBreakpoint(e: MediaQueryListEvent | MediaQueryList) {
+  if (!e.matches && mobileMenuOpen.value) {
+    mobileMenuOpen.value = false;
+  }
+}
+
 onMounted(() => {
   if (typeof window !== 'undefined' && !localStorage.getItem('transmission_brand_clicked')) {
     isBrandBreathing.value = true;
+  }
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    mobileMediaQuery = window.matchMedia('(max-width: 767px)');
+    handleMobileSheetBreakpoint(mobileMediaQuery);
+    mobileMediaQuery.addEventListener('change', handleMobileSheetBreakpoint);
   }
 });
 
@@ -1632,6 +1645,10 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown);
   window.removeEventListener('click', onGlobalClick, true);
+  if (mobileMediaQuery) {
+    mobileMediaQuery.removeEventListener('change', handleMobileSheetBreakpoint);
+    mobileMediaQuery = null;
+  }
 });
 
 // 操作函数
@@ -2745,8 +2762,7 @@ function toggleTheme() {
   position: fixed;
   inset: 0;
   z-index: 1200;
-  background: rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.45);
 }
 
 .mobile-sheet {

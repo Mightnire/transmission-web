@@ -324,7 +324,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown, true));
   right: 0;
   bottom: 0;
   background-color: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;

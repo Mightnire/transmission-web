@@ -10,6 +10,18 @@
 
       <!-- 主工作区 (上方表格 + 下方详情面板) -->
       <main class="main-workspace">
+        <!-- 仅在轮询或会话请求失败时显示的连接异常条，恢复后自动消失 -->
+        <div class="connection-error-banner" v-if="state.connectionError" role="alert">
+          <div class="connection-error-main">
+            <FluentIcon name="warning" class="connection-error-icon" />
+            <span class="connection-error-title">{{ t('common.connectionErrorTitle') }}:</span>
+            <span class="connection-error-msg">{{ state.connectionError }}</span>
+          </div>
+          <button class="connection-retry-btn" @click="retryConnection" :disabled="retryingConnection">
+            <FluentIcon name="refresh" />
+            <span>{{ t('common.retry') }}</span>
+          </button>
+        </div>
         <TorrentList />
         <TorrentDetail />
       </main>
@@ -35,14 +47,34 @@
 
     <!-- 任务属性配置弹窗（支持单任务与多选批量） -->
     <TorrentPropsDialog :torrentId="state.propsTorrentId" :torrentIds="state.propsTorrentIds" v-model="state.propsDialogOpen" />
+
+    <!-- 全局拖入种子文件/链接提示浮层（不拦截鼠标/拖放事件） -->
+    <Teleport to="body">
+      <div class="global-drop-overlay" v-if="isGlobalDragging" aria-hidden="true">
+        <div class="global-drop-card">
+          <FluentIcon name="cloud_upload" class="global-drop-icon" />
+          <strong class="global-drop-title">{{ t('addDialog.globalDropTitle') }}</strong>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watchEffect } from 'vue';
-import { state, startPolling, stopPolling } from './stores/transmission';
+import {
+  state,
+  startPolling,
+  stopPolling,
+  fetchTorrents,
+  fetchSession,
+  showToast,
+  extractTorrentUrlsFromText,
+  enqueueDroppedTorrents,
+} from './stores/transmission';
 import { formatSpeed } from './core/format';
 import { t } from './locales';
+import FluentIcon from './components/common/FluentIcon.vue';
 import AppBar from './components/layout/AppBar.vue';
 import Drawer from './components/layout/Drawer.vue';
 import TorrentList from './components/layout/TorrentList.vue';
@@ -55,12 +87,94 @@ import FluentActionDialogs from './components/dialogs/FluentActionDialogs.vue';
 import FileBackstage from './components/backstage/FileBackstage.vue';
 import StatusBar from './components/layout/StatusBar.vue';
 
+const isGlobalDragging = ref(false);
+let dragDepth = 0;
+let isInternalPageDrag = false;
+
+function isExternalCandidateDrag(e: DragEvent): boolean {
+  if (isInternalPageDrag) return false;
+  const dt = e.dataTransfer;
+  if (!dt) return false;
+  const types = Array.from(dt.types || []);
+  if (types.includes('application/x-transmission-col')) return false;
+  return types.includes('Files') || types.includes('text/uri-list') || types.includes('text/plain');
+}
+
+function resetGlobalDrag() {
+  isInternalPageDrag = false;
+  dragDepth = 0;
+  isGlobalDragging.value = false;
+}
+
+function onWindowDragStart() {
+  isInternalPageDrag = true;
+}
+
+function onWindowDragEnter(e: DragEvent) {
+  if (!isExternalCandidateDrag(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  isGlobalDragging.value = true;
+}
+
+function onWindowDragOver(e: DragEvent) {
+  if (!isExternalCandidateDrag(e)) return;
+  e.preventDefault();
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = 'copy';
+  }
+}
+
+function onWindowDragLeave(e: DragEvent) {
+  if (!isExternalCandidateDrag(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) {
+    isGlobalDragging.value = false;
+  }
+}
+
+function onWindowDrop(e: DragEvent) {
+  const wasInternal = isInternalPageDrag;
+  resetGlobalDrag();
+  const dt = e.dataTransfer;
+  if (!dt || wasInternal) return;
+  const types = Array.from(dt.types || []);
+  if (types.includes('application/x-transmission-col')) return;
+
+  const target = e.target as HTMLElement | null;
+  // 若直接拖放到添加页自己的 DropZone，交由 AddDialog 自身处理，避免重复导入
+  if (target?.closest('.file-drop-zone')) return;
+
+  const files = Array.from(dt.files || []);
+  // 若拖拽纯文本到输入框/文本域，保留原生文本粘贴体验
+  if (files.length === 0 && target?.closest('input, textarea')) return;
+
+  e.preventDefault();
+  const torrentFiles = files.filter((f) => f.name.toLowerCase().endsWith('.torrent'));
+  const rawText = dt.getData('text/uri-list') || dt.getData('text/plain') || '';
+  const urls = extractTorrentUrlsFromText(rawText);
+
+  if (torrentFiles.length > 0 || urls.length > 0) {
+    enqueueDroppedTorrents(torrentFiles, urls);
+  } else if (files.length > 0) {
+    showToast(t('addDialog.noValidTorrentDropped'), 'info');
+  }
+}
+
 onMounted(() => {
   // 恢复保存的主题
   const savedTheme = localStorage.getItem('theme');
   if (savedTheme === 'dark') {
     document.documentElement.setAttribute('data-theme', 'dark');
   }
+
+  window.addEventListener('dragstart', onWindowDragStart, true);
+  window.addEventListener('dragend', resetGlobalDrag, true);
+  window.addEventListener('dragenter', onWindowDragEnter);
+  window.addEventListener('dragover', onWindowDragOver);
+  window.addEventListener('dragleave', onWindowDragLeave);
+  window.addEventListener('drop', onWindowDrop);
+  window.addEventListener('blur', resetGlobalDrag);
 
   // 启动 3 秒高频平滑轮询
   startPolling(3000);
@@ -79,8 +193,26 @@ watchEffect(() => {
   }
 });
 
+const retryingConnection = ref(false);
+
+async function retryConnection() {
+  retryingConnection.value = true;
+  try {
+    await Promise.all([fetchTorrents(), fetchSession()]);
+  } finally {
+    retryingConnection.value = false;
+  }
+}
+
 onUnmounted(() => {
   stopPolling();
+  window.removeEventListener('dragstart', onWindowDragStart, true);
+  window.removeEventListener('dragend', resetGlobalDrag, true);
+  window.removeEventListener('dragenter', onWindowDragEnter);
+  window.removeEventListener('dragover', onWindowDragOver);
+  window.removeEventListener('dragleave', onWindowDragLeave);
+  window.removeEventListener('drop', onWindowDrop);
+  window.removeEventListener('blur', resetGlobalDrag);
 });
 </script>
 
@@ -107,5 +239,104 @@ onUnmounted(() => {
   flex-direction: column;
   overflow: hidden;
   position: relative;
+}
+
+.connection-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 14px;
+  background-color: rgba(209, 52, 56, 0.1);
+  border-bottom: 1px solid var(--fluent-border-divider);
+  color: var(--md-error);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.connection-error-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.connection-error-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.connection-error-title {
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.connection-error-msg {
+  color: var(--md-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connection-retry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--fluent-radius);
+  border: 1px solid var(--fluent-border-divider);
+  background-color: var(--fluent-bg-canvas);
+  color: var(--md-text-primary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.connection-retry-btn:hover:not(:disabled) {
+  background-color: var(--fluent-bg-hover);
+}
+
+.connection-retry-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.global-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 22000;
+  background-color: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.global-drop-card {
+  width: min(440px, 90vw);
+  padding: 28px 24px;
+  border-radius: 6px;
+  background-color: var(--fluent-bg-canvas);
+  border: 2px dashed var(--fluent-accent);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.global-drop-icon {
+  font-size: 38px;
+  color: var(--fluent-accent);
+}
+
+.global-drop-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--md-text-primary);
 }
 </style>

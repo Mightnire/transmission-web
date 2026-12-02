@@ -3,6 +3,7 @@ import { Torrent, TorrentStatus, SessionInfo, SessionStats, SeedRatioMode, SeedI
 import { rpc } from '../api/rpc';
 import { t } from '../locales';
 import { createDefaultColumns, loadSavedColumns, saveColumnsToStorage, type TableColumnConfig } from '../core/columns';
+import { describeRpcOrNetworkError } from '../core/errors';
 export type { TableColumnConfig } from '../core/columns';
 export { formatBytes, formatSpeed, formatETA, getStatusText } from '../core/format';
 
@@ -42,6 +43,11 @@ export interface PathAliasRule {
   to: string;
 }
 
+export interface QuickPathRule {
+  path: string;
+  remark: string;
+}
+
 export interface UIPreferences {
   showTrackerGroup: boolean;
   showTagGroup: boolean;
@@ -49,6 +55,9 @@ export interface UIPreferences {
   pollIntervalTorrents: number;
   pollIntervalStats: number;
   pathAliases: PathAliasRule[];
+  quickPathsEnabled: boolean;
+  quickPathsShowFreeSpace: boolean;
+  quickPaths: QuickPathRule[];
   showSpeedInTitle?: boolean;
 }
 
@@ -89,19 +98,173 @@ const DEFAULT_UI_PREFS: UIPreferences = {
   pollIntervalTorrents: 3,
   pollIntervalStats: 3,
   pathAliases: [],
+  quickPathsEnabled: false,
+  quickPathsShowFreeSpace: false,
+  quickPaths: [],
   showSpeedInTitle: true,
 };
 
+/** 归一化目录路径：去除末尾多余的 / 或 \\（保留根目录 / 与盘符根 D:\\） */
+export function normalizeDirectoryPath(rawPath: string | undefined | null): string {
+  const trimmed = (rawPath || '').trim();
+  if (!trimmed) return '';
+  if (/^\/+$/.test(trimmed)) return '/';
+  const winDriveRoot = trimmed.match(/^([a-zA-Z]:)([\\/]+)$/);
+  if (winDriveRoot) {
+    return `${winDriveRoot[1]}${winDriveRoot[2][0]}`;
+  }
+  return trimmed.replace(/[\\/]+$/, '');
+}
+
+function sanitizeQuickPaths(input: unknown): QuickPathRule[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const result: QuickPathRule[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const path = normalizeDirectoryPath(typeof rec.path === 'string' ? rec.path : '');
+    if (!path || seen.has(path)) continue;
+    seen.add(path);
+    result.push({
+      path,
+      remark: typeof rec.remark === 'string' ? rec.remark.trim() : '',
+    });
+  }
+  return result;
+}
+
+function sanitizePathAliases(input: unknown): PathAliasRule[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const result: PathAliasRule[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const from = normalizeDirectoryPath(typeof rec.from === 'string' ? rec.from : '');
+    if (!from || seen.has(from)) continue;
+    seen.add(from);
+    result.push({
+      from,
+      to: typeof rec.to === 'string' ? rec.to.trim() : '',
+    });
+  }
+  return result;
+}
+
 function loadSavedUIPreferences(): UIPreferences {
   try {
+    if (typeof localStorage === 'undefined') return { ...DEFAULT_UI_PREFS };
     const raw = localStorage.getItem('ui_preferences');
     if (raw) {
-      return { ...DEFAULT_UI_PREFS, ...JSON.parse(raw) };
+      const parsed = JSON.parse(raw);
+      return {
+        ...DEFAULT_UI_PREFS,
+        ...parsed,
+        pathAliases: sanitizePathAliases(parsed?.pathAliases),
+        quickPathsEnabled: Boolean(parsed?.quickPathsEnabled),
+        quickPathsShowFreeSpace: Boolean(parsed?.quickPathsShowFreeSpace),
+        quickPaths: sanitizeQuickPaths(parsed?.quickPaths),
+      };
     }
   } catch (e) {
     console.warn('Failed to parse saved UI preferences:', e);
   }
   return { ...DEFAULT_UI_PREFS };
+}
+
+const RECENT_DIRS_KEY = 'transmission_recent_download_dirs';
+
+export function loadRecentDirs(): string[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(RECENT_DIRS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const item of parsed) {
+      if (typeof item !== 'string') continue;
+      const normalized = normalizeDirectoryPath(item);
+      if (normalized && !seen.has(normalized)) {
+        seen.add(normalized);
+        result.push(normalized);
+      }
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+export const recentDirs = ref<string[]>(loadRecentDirs());
+
+export function saveRecentDir(path: string) {
+  const normalized = normalizeDirectoryPath(path);
+  if (!normalized) return;
+  try {
+    const list = loadRecentDirs().filter((p) => p !== normalized);
+    list.unshift(normalized);
+    const capped = list.slice(0, 8);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(RECENT_DIRS_KEY, JSON.stringify(capped));
+    }
+    recentDirs.value = capped;
+  } catch {}
+}
+
+const FREE_SPACE_TTL_MS = 25_000;
+const freeSpaceCache = reactive<Record<string, { bytes: number | null; fetchedAt: number }>>({});
+const freeSpaceInFlight = new Map<string, Promise<void>>();
+
+export function getCachedFreeSpace(path: string): number | null {
+  const normalized = normalizeDirectoryPath(path);
+  if (!normalized) return null;
+  const entry = freeSpaceCache[normalized];
+  if (!entry || typeof entry.bytes !== 'number') return null;
+  return entry.bytes;
+}
+
+/** 按需批量探测多个目录的剩余空间（带短时 TTL 缓存与并发去重，静默容错） */
+export async function fetchFreeSpaceForPaths(paths: string[], force = false): Promise<void> {
+  const now = Date.now();
+  const unique = Array.from(new Set(paths.map((p) => normalizeDirectoryPath(p)).filter(Boolean)));
+  const tasks: Promise<void>[] = [];
+
+  for (const path of unique) {
+    const cached = freeSpaceCache[path];
+    if (!force && cached && now - cached.fetchedAt < FREE_SPACE_TTL_MS) {
+      continue;
+    }
+    const pending = freeSpaceInFlight.get(path);
+    if (pending) {
+      tasks.push(pending);
+      continue;
+    }
+
+    const req = rpc
+      .freeSpace(path)
+      .then((res) => {
+        const bytes = res?.['size-bytes'];
+        freeSpaceCache[path] = {
+          bytes: typeof bytes === 'number' && bytes >= 0 ? bytes : null,
+          fetchedAt: Date.now(),
+        };
+      })
+      .catch(() => {
+        freeSpaceCache[path] = { bytes: null, fetchedAt: Date.now() };
+      })
+      .finally(() => {
+        freeSpaceInFlight.delete(path);
+      });
+
+    freeSpaceInFlight.set(path, req);
+    tasks.push(req);
+  }
+
+  if (tasks.length > 0) {
+    await Promise.allSettled(tasks);
+  }
 }
 
 function loadDetailHeight(): number {
@@ -183,6 +346,9 @@ export const state = reactive<{
   viewMode: 'table' | 'cards';
   compactDensity: boolean;
   forcedTorrentIds: Set<number>;
+  connectionError: string | null;
+  pendingDropFiles: File[];
+  pendingDropUrls: string[];
 }>({
   torrents: [],
   session: null,
@@ -230,11 +396,54 @@ export const state = reactive<{
   viewMode: getInitialViewMode(),
   compactDensity: typeof window !== 'undefined' && localStorage.getItem('compact_density') === 'true',
   forcedTorrentIds: loadSavedForcedIds(),
+  connectionError: null,
+  pendingDropFiles: [],
+  pendingDropUrls: [],
 });
+
+/** 从拖入或粘贴的文本中提取 magnet:? 与 http(s):// 下载链接 */
+export function extractTorrentUrlsFromText(text: string): string[] {
+  if (!text) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of text.split(/[\r\n]+/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    if (/^magnet:\?xt=/i.test(line) || /^https?:\/\/\S+/i.test(line)) {
+      if (!seen.has(line)) {
+        seen.add(line);
+        result.push(line);
+      }
+    }
+  }
+  return result;
+}
+
+/** 将全局拖入的种子文件/链接入队并跳转到 Backstage 添加页 */
+export function enqueueDroppedTorrents(files: File[], urls: string[]) {
+  const torrentFiles = files.filter((f) => f.name.toLowerCase().endsWith('.torrent'));
+  const validUrls = urls.filter((u) => /^magnet:\?xt=/i.test(u) || /^https?:\/\/\S+/i.test(u));
+  if (torrentFiles.length === 0 && validUrls.length === 0) return;
+
+  if (torrentFiles.length > 0) {
+    state.pendingDropFiles = [...state.pendingDropFiles, ...torrentFiles];
+  }
+  if (validUrls.length > 0) {
+    const merged = new Set([...state.pendingDropUrls, ...validUrls]);
+    state.pendingDropUrls = Array.from(merged);
+  }
+
+  if (!state.addDialogOpen) {
+    openFileMenu('add');
+  }
+}
 
 if (typeof window !== 'undefined') {
   let lastIsMobile = window.innerWidth < 768;
   window.addEventListener('resize', () => {
+    if (window.innerWidth > 1024 && state.sidebarOpen) {
+      state.sidebarOpen = false;
+    }
     const isMobile = window.innerWidth < 768;
     if (isMobile !== lastIsMobile) {
       lastIsMobile = isMobile;
@@ -265,52 +474,58 @@ export function saveUIPreferences() {
 
 // 路径别名格式化工具函数：基于最长匹配原则替换物理前缀
 export function formatDisplayPath(rawPath: string | undefined | null): string {
-  if (!rawPath) return '';
+  const normalizedInput = normalizeDirectoryPath(rawPath);
+  if (!normalizedInput) return '';
   const rules = state.uiPreferences.pathAliases || [];
-  if (rules.length === 0) return rawPath;
+  if (rules.length === 0) return normalizedInput;
 
-  // 按 from 的长度降序排序（最长前缀优先匹配）
+  // 按归一化后的 from 长度降序排序（最长前缀优先匹配）
   const sorted = [...rules]
-    .filter((r) => r && r.from && r.from.trim())
-    .sort((a, b) => b.from.trim().length - a.from.trim().length);
+    .filter((r) => r && r.from && normalizeDirectoryPath(r.from))
+    .sort((a, b) => normalizeDirectoryPath(b.from).length - normalizeDirectoryPath(a.from).length);
 
-  const normalizedRaw = rawPath.replace(/\\/g, '/');
+  const normalizedRaw = normalizedInput.replace(/\\/g, '/');
 
   for (const rule of sorted) {
-    const fromPrefix = rule.from.trim();
+    const fromPrefix = normalizeDirectoryPath(rule.from);
     const toAlias = rule.to?.trim() || '';
     if (!fromPrefix) continue;
 
-    const normalizedPrefix = fromPrefix.replace(/\\/g, '/').replace(/\/+$/, '');
+    const normalizedPrefix = fromPrefix.replace(/\\/g, '/');
 
     // 精确匹配
     if (normalizedRaw === normalizedPrefix) {
-      return toAlias || rawPath;
+      return toAlias || normalizedInput;
     }
 
-    // 前缀子目录匹配
-    if (normalizedRaw.startsWith(normalizedPrefix + '/')) {
+    // 前缀子目录匹配（兼容根目录 / 与普通目录）
+    if (normalizedPrefix === '/') {
+      if (normalizedRaw.startsWith('/')) {
+        return toAlias ? `${toAlias}${normalizedRaw}` : normalizedInput;
+      }
+    } else if (normalizedRaw.startsWith(normalizedPrefix + '/')) {
       const rest = normalizedRaw.slice(normalizedPrefix.length);
-      return toAlias ? `${toAlias}${rest}` : rawPath;
+      return toAlias ? `${toAlias}${rest}` : normalizedInput;
     }
   }
 
-  return rawPath;
+  return normalizedInput;
 }
 
 // 快速设置或更新一条路径别名规则
 export function setPathAlias(from: string, to: string) {
-  if (!from || !from.trim()) return;
+  const normalizedFrom = normalizeDirectoryPath(from);
+  if (!normalizedFrom) return;
   const list = [...(state.uiPreferences.pathAliases || [])];
-  const idx = list.findIndex((r) => r.from.trim() === from.trim());
+  const idx = list.findIndex((r) => normalizeDirectoryPath(r.from) === normalizedFrom);
   if (idx > -1) {
     if (!to || !to.trim()) {
       list.splice(idx, 1);
     } else {
-      list[idx].to = to.trim();
+      list[idx] = { from: normalizedFrom, to: to.trim() };
     }
   } else if (to && to.trim()) {
-    list.push({ from: from.trim(), to: to.trim() });
+    list.push({ from: normalizedFrom, to: to.trim() });
   }
   state.uiPreferences.pathAliases = list;
   saveUIPreferences();
@@ -458,6 +673,13 @@ async function fetchIncrementalTorrents(reqEpoch: number) {
   state.torrents = applyPendingState(Array.from(byId.values()));
 }
 
+let torrentsFetchError: string | null = null;
+let sessionFetchError: string | null = null;
+
+function syncConnectionError() {
+  state.connectionError = torrentsFetchError || sessionFetchError;
+}
+
 export async function fetchTorrents() {
   const reqEpoch = ++currentFetchEpoch;
   try {
@@ -476,6 +698,8 @@ export async function fetchTorrents() {
     }
 
     if (reqEpoch >= latestAppliedEpoch) {
+      torrentsFetchError = null;
+      syncConnectionError();
       // 1. 同步将列表最新动态数据更新至当前选中的详情对象中
       if (state.selectedId !== null && state.activeTorrentDetail && state.activeTorrentDetail.id === state.selectedId) {
         const basic = state.torrents.find((t) => t.id === state.selectedId);
@@ -488,6 +712,10 @@ export async function fetchTorrents() {
     }
   } catch (e) {
     console.warn('Failed to fetch torrents:', e);
+    if (reqEpoch >= latestAppliedEpoch) {
+      torrentsFetchError = describeError(e);
+      syncConnectionError();
+    }
   }
 }
 
@@ -504,8 +732,12 @@ export async function fetchSession() {
     state.session = sess;
     state.stats = stats;
     recordSpeedSample(stats);
+    sessionFetchError = null;
+    syncConnectionError();
   } catch (e) {
     console.warn('Failed to fetch session:', e);
+    sessionFetchError = describeError(e);
+    syncConnectionError();
   }
 }
 
@@ -952,6 +1184,52 @@ export async function applyTorrentLabels(updates: { id: number; labels: string[]
   }
 }
 
+/** 批量重命名所有包含 oldTag 的种子标签（自动去重并同步当前标签筛选） */
+export async function renameLabel(oldTag: string, newTag: string): Promise<boolean> {
+  const from = oldTag.trim();
+  const to = newTag.trim();
+  if (!from || !to || from === to) return true;
+
+  const updates: { id: number; labels: string[] }[] = [];
+  for (const torrent of state.torrents) {
+    const labels = torrent.labels || [];
+    if (!labels.some((l) => l.trim() === from)) continue;
+
+    const nextLabels: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of labels) {
+      const mapped = raw.trim() === from ? to : raw.trim();
+      if (mapped && !seen.has(mapped)) {
+        seen.add(mapped);
+        nextLabels.push(mapped);
+      }
+    }
+    updates.push({ id: torrent.id, labels: nextLabels });
+  }
+
+  if (updates.length === 0) return true;
+
+  const detailBackup =
+    state.activeTorrentDetail && updates.some((u) => u.id === state.activeTorrentDetail?.id)
+      ? [...(state.activeTorrentDetail.labels || [])]
+      : null;
+
+  if (detailBackup && state.activeTorrentDetail) {
+    const matched = updates.find((u) => u.id === state.activeTorrentDetail!.id);
+    if (matched) state.activeTorrentDetail.labels = [...matched.labels];
+  }
+
+  const ok = await applyTorrentLabels(updates);
+  if (ok) {
+    if (state.selectedTag === from) {
+      state.selectedTag = to;
+    }
+  } else if (detailBackup && state.activeTorrentDetail) {
+    state.activeTorrentDetail.labels = detailBackup;
+  }
+  return ok;
+}
+
 export async function toggleTurtleMode() {
   if (!state.session) return;
   const newMode = !state.session['alt-speed-enabled'];
@@ -969,13 +1247,9 @@ export function showToast(msg: string, type: ToastType = 'info', duration = 2400
   }, type === 'error' ? Math.max(duration, 4000) : duration);
 }
 
-/** 把浏览器/网络层的英文异常转成可读的本地化错误信息 */
+/** 把浏览器/网络/HTTP网关/RPC 异常转成可读的本地化错误信息 */
 export function describeError(err: unknown): string {
-  const raw = err instanceof Error ? err.message : String(err ?? '');
-  if (/failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(raw)) {
-    return t('common.networkError');
-  }
-  return raw || t('common.unknownError');
+  return describeRpcOrNetworkError(err);
 }
 
 export function openPrompt(options: PromptDialogOptions) {
@@ -1268,9 +1542,10 @@ export const filteredTorrents = computed(() => {
     }
   }
 
-  // 保存路径筛选
+  // 保存路径筛选（归一化末尾斜杠以确保一致性）
   if (state.selectedFolder) {
-    list = list.filter((t) => t.downloadDir === state.selectedFolder);
+    const targetFolder = normalizeDirectoryPath(state.selectedFolder);
+    list = list.filter((t) => normalizeDirectoryPath(t.downloadDir) === targetFolder);
   }
 
   // Tracker 筛选

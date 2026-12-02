@@ -122,21 +122,42 @@
             <span class="banner-title">{{ getErrorCategoryTitle(activeTorrent.error) }}</span>
             <span class="banner-code" v-if="activeTorrent.error">(Code {{ activeTorrent.error }})</span>
           </div>
-          <div class="banner-msg">{{ activeTorrent.errorString }}</div>
-          <div class="banner-help" v-if="activeTorrent.error === 3">
-            {{ t('detail.errorAlert.localHelp') }}
+          <div class="banner-msg">{{ formattedTorrentError.message }}</div>
+          <div class="banner-raw" v-if="formattedTorrentError.raw && formattedTorrentError.raw !== formattedTorrentError.message">
+            <span class="banner-raw-label">{{ t('detail.errorAlert.rawMessage') }}</span>
+            <code class="banner-raw-code">{{ formattedTorrentError.raw }}</code>
+            <span class="banner-truncated" v-if="formattedTorrentError.isTruncated">{{ t('detail.errorAlert.truncatedHint') }}</span>
           </div>
-          <div class="banner-help" v-else-if="activeTorrent.error === 1 || activeTorrent.error === 2">
-            {{ t('detail.errorAlert.trackerHelp') }}
+          <div class="banner-help" v-if="formattedTorrentError.help">
+            {{ formattedTorrentError.help }}
           </div>
         </div>
       </div>
-      <div class="banner-actions">
-        <button class="banner-action-btn" @click="handleVerifyTorrent" :title="t('detail.errorAlert.verifyBtn')">
+      <div class="banner-actions" v-if="formattedTorrentError.suggestedActions.length > 0">
+        <button
+          v-if="formattedTorrentError.suggestedActions.includes('reannounce')"
+          class="banner-action-btn"
+          @click="askMorePeers"
+          :title="t('detail.errorAlert.reannounceBtn')"
+        >
+          <FluentIcon name="sync" />
+          <span>{{ t('detail.errorAlert.reannounceBtn') }}</span>
+        </button>
+        <button
+          v-if="formattedTorrentError.suggestedActions.includes('verify')"
+          class="banner-action-btn"
+          @click="handleVerifyTorrent"
+          :title="t('detail.errorAlert.verifyBtn')"
+        >
           <FluentIcon name="refresh" />
           <span>{{ t('detail.errorAlert.verifyBtn') }}</span>
         </button>
-        <button class="banner-action-btn" @click="handleSetLocation" :title="t('detail.errorAlert.setLocationBtn')">
+        <button
+          v-if="formattedTorrentError.suggestedActions.includes('setLocation')"
+          class="banner-action-btn"
+          @click="handleSetLocation"
+          :title="t('detail.errorAlert.setLocationBtn')"
+        >
           <FluentIcon name="folder_open" />
           <span>{{ t('detail.errorAlert.setLocationBtn') }}</span>
         </button>
@@ -451,13 +472,29 @@
               <td v-if="hasTrackerSitename">{{ tr.sitename || '—' }}</td>
               <td class="selectable font-sm">{{ tr.announce }}</td>
               <td>
-                <span
-                  class="tracker-res-badge"
-                  :class="trackerStatusClass(tr.lastAnnounceResult, tr.hasAnnounced)"
-                  :title="tr.lastAnnounceResult || ''"
-                >
-                  {{ trackerStatusLabel(tr.lastAnnounceResult) }}
-                </span>
+                <div class="tracker-status-stack">
+                  <span
+                    class="tracker-res-badge"
+                    :class="trackerStatusClass(tr.lastAnnounceResult, tr.hasAnnounced)"
+                    :title="trackerStatusTooltip(tr.lastAnnounceResult, tr.hasAnnounced)"
+                  >
+                    {{ trackerStatusLabel(tr.lastAnnounceResult, tr.hasAnnounced) }}
+                  </span>
+                  <span
+                    v-if="trackerHintText(tr.lastAnnounceResult)"
+                    class="tracker-hint-text"
+                  >
+                    {{ trackerHintText(tr.lastAnnounceResult) }}
+                  </span>
+                  <span
+                    v-if="hasScrapeError(tr)"
+                    class="tracker-res-badge tracker-scrape-badge"
+                    :class="trackerStatusClass(tr.lastScrapeResult, tr.hasScraped)"
+                    :title="tr.lastScrapeResult || ''"
+                  >
+                    {{ t('trackerStatus.scrapeFailed', { status: trackerStatusLabel(tr.lastScrapeResult, tr.hasScraped) }) }}
+                  </span>
+                </div>
               </td>
               <td>{{ tr.seederCount >= 0 ? tr.seederCount : '—' }}</td>
               <td>{{ tr.leecherCount >= 0 ? tr.leecherCount : '—' }}</td>
@@ -519,9 +556,10 @@ import {
   saveDetailHeight,
   formatDisplayPath,
 } from '../../stores/transmission';
-import { Priority } from '../../api/types';
+import { Priority, TorrentTrackerStat } from '../../api/types';
 import { t } from '../../locales';
 import { rpc } from '../../api/rpc';
+import { formatTorrentError, formatTrackerStatus } from '../../core/errors';
 import FileTree from './FileTree.vue';
 import PieceMap from './PieceMap.vue';
 
@@ -533,6 +571,10 @@ const activeTorrent = computed(() => {
     return { ...state.activeTorrentDetail, ...(basic || {}) };
   }
   return basic || null;
+});
+
+const formattedTorrentError = computed(() => {
+  return formatTorrentError(activeTorrent.value?.error, activeTorrent.value?.errorString);
 });
 
 const hasTrackerSitename = computed(() => {
@@ -719,49 +761,26 @@ async function askMorePeers() {
 }
 
 function trackerStatusClass(result?: string, announced = false): string {
-  const text = (result || '').toLowerCase();
-  if (!text) return announced ? 'wait' : 'wait';
-  if (text.includes('success')) return 'ok';
-
-  const httpMatch = text.match(/http response code (\d+)/i);
-  if (httpMatch) {
-    const code = Number(httpMatch[1]);
-    if (!code) return 'error';
-    if (code === 429) return 'warn';
-    return code >= 500 ? 'error' : 'warn';
-  }
-
-  if (text.includes('429') || text.includes('too many requests') || text.includes('temporarily')) return 'warn';
-  if (text.includes('access denied') || text.includes('unauthorized') || text.includes('forbidden') || /\b(401|403)\b/.test(text)) return 'error';
-  if (
-    text.includes('could not connect') ||
-    text.includes('connection failed') ||
-    text.includes('timeout') ||
-    text.includes('timed out') ||
-    text.includes('dns') ||
-    /\b(4\d\d|5\d\d)\b/.test(text)
-  ) {
-    return 'error';
-  }
-  return 'warn';
+  return formatTrackerStatus(result, announced).level;
 }
 
-function trackerStatusLabel(result?: string): string {
-  const text = (result || '').trim();
-  if (!text) return t('detail.trackers.waiting');
-  const lower = text.toLowerCase();
-  if (lower === 'success') return t('trackerStatus.success');
-  const httpCode = text.match(/HTTP response code (\d+)/i);
-  if (httpCode) {
-    const code = Number(httpCode[1]);
-    if (!code) return t('trackerStatus.connectionFailed');
-    return t('trackerStatus.httpError', { code });
-  }
-  if (lower.includes('access denied') || lower.includes('forbidden')) return t('trackerStatus.accessDenied');
-  if (lower.includes('could not connect')) return t('trackerStatus.couldNotConnect');
-  if (lower.includes('connection failed')) return t('trackerStatus.connectionFailed');
-  if (lower.includes('timeout') || lower.includes('timed out')) return t('trackerStatus.timeout');
-  return text;
+function trackerStatusLabel(result?: string, announced = false): string {
+  return formatTrackerStatus(result, announced).label;
+}
+
+function trackerStatusTooltip(result?: string, announced = false): string {
+  const info = formatTrackerStatus(result, announced);
+  if (info.hint && info.raw) return `${info.raw}\n${info.hint}`;
+  return info.raw || '';
+}
+
+function trackerHintText(result?: string): string {
+  return formatTrackerStatus(result, true).hint || '';
+}
+
+function hasScrapeError(tr: TorrentTrackerStat): boolean {
+  const res = (tr.lastScrapeResult || '').trim();
+  return !!tr.hasScraped && !!res && res.toLowerCase() !== 'success';
 }
 
 function formatDate(ts?: number): string {
@@ -949,6 +968,34 @@ function handleSetLocation() {
   font-weight: 500;
   margin-top: 2px;
   word-break: break-all;
+}
+
+.banner-raw {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #616161;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  word-break: break-all;
+}
+
+.banner-raw-label {
+  font-weight: 600;
+}
+
+.banner-raw-code {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  background-color: rgba(0, 0, 0, 0.05);
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+
+.banner-truncated {
+  color: #757575;
+  font-size: 10.5px;
 }
 
 .banner-help {
@@ -1359,6 +1406,26 @@ function handleSetLocation() {
   color: var(--md-text-secondary);
 }
 
+.tracker-status-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.tracker-hint-text {
+  font-size: 10.5px;
+  color: var(--md-text-secondary);
+  line-height: 1.3;
+  max-width: 320px;
+  white-space: normal;
+}
+
+.tracker-scrape-badge {
+  font-size: 10px;
+  opacity: 0.92;
+}
+
 .tracker-actions-bar {
   margin-bottom: 8px;
   display: flex;
@@ -1494,11 +1561,8 @@ function handleSetLocation() {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    background: rgba(0, 0, 0, 0.45);
     z-index: 998;
-    animation: backdropFadeIn 0.2s ease-out;
   }
 
   .desktop-detail-dock {

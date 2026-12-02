@@ -37,6 +37,38 @@ const TORRENT_LIST_FIELDS = [
 type TableCell = string | number | boolean | null;
 let tableFormatSupported = true;
 
+/** Structured error thrown by TransmissionRPC preserving HTTP status, body snippet, and RPC result. */
+export class RpcError extends Error {
+  public readonly status?: number;
+  public readonly statusText?: string;
+  public readonly responseBody?: string;
+  public readonly rpcResult?: string;
+  public readonly method: string;
+
+  constructor(
+    message: string,
+    opts: {
+      method: string;
+      status?: number;
+      statusText?: string;
+      responseBody?: string;
+      rpcResult?: string;
+    }
+  ) {
+    super(message);
+    this.name = 'RpcError';
+    this.method = opts.method;
+    this.status = opts.status;
+    this.statusText = opts.statusText;
+    this.responseBody = opts.responseBody;
+    this.rpcResult = opts.rpcResult;
+  }
+}
+
+function stripHtmlTags(text: string): string {
+  return text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export class TransmissionRPC {
   private endpoint = '/transmission/rpc';
   private sessionId = '';
@@ -90,12 +122,25 @@ export class TransmissionRPC {
     }
 
     if (!response.ok) {
-      throw new Error(`RPC Request Failed [${method}]: ${response.status} ${response.statusText}`);
+      const rawBody = await response.text().catch(() => '');
+      const cleanBody = stripHtmlTags(rawBody);
+      throw new RpcError(
+        `RPC Request Failed [${method}]: ${response.status} ${response.statusText}`,
+        {
+          method,
+          status: response.status,
+          statusText: response.statusText,
+          responseBody: cleanBody,
+        }
+      );
     }
 
     const data = await response.json();
     if (data.result !== 'success') {
-      throw new Error(`RPC Error [${method}]: ${data.result}`);
+      throw new RpcError(`RPC Error [${method}]: ${data.result}`, {
+        method,
+        rpcResult: String(data.result ?? ''),
+      });
     }
 
     return (data.arguments || {}) as T;

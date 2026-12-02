@@ -1,13 +1,12 @@
 <template>
   <Teleport to="body">
-    <Transition name="backstage-fade">
-      <div
-        class="file-backstage"
-        v-if="state.fileMenuOpen"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="t('backstage.title')"
-      >
+    <div
+      class="file-backstage"
+      v-if="state.fileMenuOpen"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('backstage.title')"
+    >
         <!-- 左侧 Office 2016 深红导航栏 -->
         <aside class="backstage-nav">
           <div class="nav-brand">
@@ -323,7 +322,6 @@
           </div>
         </section>
       </div>
-    </Transition>
   </Teleport>
 </template>
 

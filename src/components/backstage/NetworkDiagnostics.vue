@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { state, showToast, fetchSession } from '../../stores/transmission';
+import { state, showToast, fetchSession, describeError } from '../../stores/transmission';
 import { rpc } from '../../api/rpc';
 import { t } from '../../locales';
 import FluentIcon from '../common/FluentIcon.vue';
@@ -98,9 +98,9 @@ async function testPort() {
   try {
     const result = await rpc.portTest();
     portStatus.value = result['port-is-open'];
-  } catch {
+  } catch (err: any) {
     portStatus.value = null;
-    showToast(t('backstage.portTestFailed'), 'error');
+    showToast(`${t('backstage.portTestFailed')}: ${describeError(err)}`, 'error');
   } finally {
     testingPort.value = false;
   }
@@ -112,8 +112,8 @@ async function updateBlocklist() {
     const result = await rpc.blocklistUpdate();
     showToast(t('backstage.blocklistUpdated', { count: result['blocklist-size'] }), 'success');
     await fetchSession();
-  } catch {
-    showToast(t('backstage.blocklistUpdateFailed'), 'error');
+  } catch (err: any) {
+    showToast(t('session.automation.blocklistFailed', { error: describeError(err) }), 'error');
   } finally {
     updatingBlocklist.value = false;
   }
