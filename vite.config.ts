@@ -24,6 +24,10 @@ export default defineConfig(({ mode }) => {
     base: './',
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
+      // 生产构建裁剪 Vue 运行时：项目未使用 Options API / DevTools / SSR 水合提示
+      __VUE_OPTIONS_API__: 'false',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
     },
     server: {
       port: 3000,

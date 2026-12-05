@@ -125,9 +125,9 @@ npm run build
 
 | 文件 | 原始 | gzip |
 | --- | --- | --- |
-| `index.html` | 1.1 kB | 0.6 kB |
-| `assets/index-*.css` | 116 kB | 17.3 kB |
-| `assets/index-*.js` | 382 kB | 117 kB |
+| `index.html` | 2.5 kB | 1.2 kB |
+| `assets/index-*.css` | 153 kB | 22.5 kB |
+| `assets/index-*.js` | 517 kB | 149 kB |
 
 `base: './'` 使产物可以部署在任意子路径（如 `/transmission/web/`）下。
 
