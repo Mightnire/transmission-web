@@ -12,6 +12,10 @@ The interface follows **Microsoft Office 2016 Ribbon** conventions (flat solid c
 一款为路由器（Padavan / OpenWrt）与低配设备打造的轻量 **Transmission Web 客户端**。
 界面采用 **Microsoft Office 2016 Ribbon** 设计语言：纯平色块、选项卡式功能分组、选中任务时出现上下文选项卡，同时保持极小的构建体积与完全离线自治。
 
+> 本项目后续可能会考虑使用 Vanilla JS 进行重写……
+>
+> 当前使用的 Vue 对于低版本浏览器兼容不好……
+
 > [!IMPORTANT]
 > **📢 重要使用须知与部署约定 (Deployment Notice)**：
 > **本项目不支持在前端 Web 界面中手动输入或动态配置外部 Transmission RPC 的 URL 地址与登录凭据。**
