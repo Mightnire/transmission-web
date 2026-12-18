@@ -1,7 +1,7 @@
 <template>
-  <div class="file-tree-container">
+  <div class="file-tree-container" :class="{ 'batch-mode': mobileBatch }">
     <div class="file-tree-header">
-      <span class="file-tree-summary">
+      <span v-if="!mobileBatch" class="file-tree-summary">
         {{ t('fileTree.summary', {
           total: files.length,
           selected: selectedCount,
@@ -10,26 +10,38 @@
         }) }}
       </span>
 
-      <div class="file-tree-actions">
+      <button v-if="mobile && !mobileBatch" class="batch-apply-btn" @click="mobileBatch = true">
+        {{ t('fileTree.batchPriority') }}
+      </button>
+      <div v-else class="file-tree-actions">
+        <template v-if="mobileBatch">
+          <button class="batch-link" @click="exitBatch" :disabled="applying">{{ t('common.cancel') }}</button>
+          <button class="batch-link" @click="toggleAll" :disabled="applying">
+            {{ selectedFileCount === files.length ? t('fileTree.deselectAll') : t('fileTree.selectAll') }}
+          </button>
+          <span v-if="!selectedFileCount" class="file-tree-selection">{{ t('fileTree.batchPriority') }}</span>
+        </template>
         <span class="file-tree-selection" v-if="selectedFileCount > 0">
           {{ t('fileTree.selectedFiles', { count: selectedFileCount }) }}
         </span>
-        <label class="batch-priority" :title="t('fileTree.batchPriorityHint')">
-          <span>{{ t('fileTree.batchPriority') }}</span>
-          <select v-model.number="batchPriority" class="priority-select batch-priority-select" :class="priorityClass(batchPriority)">
-            <option :value="1">{{ t('fileTree.priorityHigh') }}</option>
-            <option :value="0">{{ t('fileTree.priorityNormal') }}</option>
-            <option :value="-1">{{ t('fileTree.priorityLow') }}</option>
-          </select>
-        </label>
-        <button
-          class="batch-apply-btn"
-          @click="applyBatchPriority"
-          :disabled="selectedFileCount === 0"
-          :title="t('fileTree.batchPriorityHint')"
-        >
-          {{ t('fileTree.applyPriority') }}
-        </button>
+        <div class="priority-controls">
+          <label class="batch-priority" :title="mobile ? undefined : t('fileTree.batchPriorityHint')">
+            <span v-if="!mobileBatch">{{ t('fileTree.batchPriority') }}</span>
+            <select :aria-label="t('fileTree.batchPriority')" :disabled="applying" v-model.number="batchPriority" class="priority-select batch-priority-select" :class="priorityClass(batchPriority)">
+              <option :value="1">{{ t('fileTree.priorityHigh') }}</option>
+              <option :value="0">{{ t('fileTree.priorityNormal') }}</option>
+              <option :value="-1">{{ t('fileTree.priorityLow') }}</option>
+            </select>
+          </label>
+          <button
+            class="batch-apply-btn"
+            @click="applyBatchPriority"
+            :disabled="!selectedFileCount || applying"
+            :title="mobile ? undefined : t('fileTree.batchPriorityHint')"
+          >
+            {{ t('fileTree.applyPriority') }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -38,9 +50,10 @@
       <template v-for="node in treeRoot" :key="node.path">
         <div
           class="tree-row"
-          :style="{ paddingLeft: `${node.depth * 20 + 16}px` }"
+          :style="{ '--depth': node.depth }"
           :class="{
             'is-dir': node.isDir,
+            'dir-open': node.isDir && !isCollapsed(node.path),
             'file-selected': isNodeSelected(node),
             'prio-high': !node.isDir && nodePriority(node) === 1,
             'prio-low': !node.isDir && nodePriority(node) === -1,
@@ -63,8 +76,12 @@
           <FluentIcon :name="isCollapsed(node.path) ? 'chevron_right' : 'expand_more'" class="expand-icon" v-if="node.isDir" @click.stop="toggleCollapse(node.path)" />
           <span class="expand-placeholder" v-else></span>
 
-          <!-- 勾选框（勾选 = 下载此文件） -->
-          <input
+          <input v-if="mobileBatch" type="checkbox" class="tree-checkbox"
+            :aria-label="node.name" :checked="isNodeSelected(node)" :disabled="applying"
+            :indeterminate.prop="node.isDir && !isNodeSelected(node) && nodeFileIndices(node).some(i => selectedFiles.has(i))"
+            @click.stop="toggleNodeSelection(node, $event)" />
+          <!-- 下载勾选与批量选择互斥，避免触发下载设置。 -->
+          <input v-else
             type="checkbox"
             class="tree-checkbox"
             :checked="isNodeWanted(node)"
@@ -98,13 +115,13 @@
             <span class="node-pct">{{ (node.progress * 100).toFixed(0) }}%</span>
 
             <!-- 重命名按钮 -->
-            <button class="rename-file-btn" @click.stop="renamePath(node)" :title="t('fileTree.renameTitle')">
+            <button v-if="!mobileBatch" class="rename-file-btn" @click.stop="renamePath(node)" :title="t('fileTree.renameTitle')">
               <FluentIcon name="edit" style="font-size: 14px;" />
             </button>
 
             <!-- 优先级调整 (仅文件) -->
             <select
-              v-if="!node.isDir"
+              v-if="!node.isDir && !mobileBatch"
               class="priority-select"
               :class="priorityClass(nodePriority(node))"
               :value="fileStats[node.fileIndex!]?.priority ?? 0"
@@ -163,7 +180,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, reactive, onMounted, onUnmounted } from 'vue';
 import { TorrentFile, TorrentFileStat, Priority } from '../../api/types';
-import { state, fetchTorrents, formatBytes, openPrompt, showToast } from '../../stores/transmission';
+import { state, describeError, fetchTorrents, formatBytes, openPrompt, showToast } from '../../stores/transmission';
 import { t } from '../../locales';
 import { rpc } from '../../api/rpc';
 
@@ -193,6 +210,27 @@ const batchPriority = ref<Priority>(Priority.NORMAL);
 const selectedFiles = ref<Set<number>>(new Set());
 const selectedFileCount = computed(() => selectedFiles.value.size);
 
+const viewport = window.matchMedia('(max-width: 767px)');
+const mobile = ref(viewport.matches);
+const mobileBatch = ref(false);
+const applying = ref(false);
+
+function exitBatch() {
+  mobileBatch.value = false;
+  selectedFiles.value = new Set();
+  batchPriority.value = Priority.NORMAL;
+}
+function toggleAll() {
+  selectedFiles.value = selectedFileCount.value === props.files.length
+    ? new Set() : new Set(props.files.keys());
+}
+function onBreakpoint() {
+  mobile.value = viewport.matches;
+  exitBatch();
+}
+onMounted(() => viewport.addEventListener('change', onBreakpoint));
+onUnmounted(() => viewport.removeEventListener('change', onBreakpoint));
+
 const contextMenu = reactive({ open: false, x: 0, y: 0 });
 const contextNode = ref<TreeNode | null>(null);
 
@@ -213,7 +251,9 @@ function toggleNodeSelection(node: TreeNode, event: MouseEvent) {
   const indices = nodeFileIndices(node);
   if (indices.length === 0) return;
 
-  const additive = event.ctrlKey || event.metaKey;
+  if (applying.value) return;
+  if (mobile.value) mobileBatch.value = true;
+  const additive = mobile.value || event.ctrlKey || event.metaKey;
   const allSelected = indices.every((index) => selectedFiles.value.has(index));
   const next = new Set(additive ? selectedFiles.value : []);
 
@@ -227,6 +267,7 @@ function toggleNodeSelection(node: TreeNode, event: MouseEvent) {
 }
 
 function openNodeMenu(event: MouseEvent, node: TreeNode) {
+  if (mobileBatch.value) return;
   if (!isNodeSelected(node)) {
     selectedFiles.value = new Set(nodeFileIndices(node));
   }
@@ -305,24 +346,36 @@ function isNodeWanted(node: TreeNode): boolean {
 }
 
 async function refreshDetail() {
-  const detail = await rpc.getTorrentDetail(props.torrentId);
-  if (detail) {
+  const id = props.torrentId;
+  const detail = await rpc.getTorrentDetail(id);
+  if (detail && state.selectedId === id && state.detailOpen) {
     state.activeTorrentDetail = { ...(state.activeTorrentDetail || {}), ...detail };
   }
 }
 
 async function applyBatchPriority() {
   const indices = Array.from(selectedFiles.value);
-  if (indices.length === 0) return;
-
-  await rpc.setFilePriority(props.torrentId, batchPriority.value, indices);
-  showToast(t('fileTree.priorityApplied'), 'success');
-  await refreshDetail();
+  if (!indices.length || applying.value) return;
+  const id = props.torrentId;
+  applying.value = true;
+  try {
+    await rpc.setFilePriority(id, batchPriority.value, indices);
+    showToast(t('fileTree.priorityApplied'), 'success');
+    if (props.torrentId !== id) return;
+    if (mobileBatch.value) exitBatch();
+    if (state.selectedId === id) await refreshDetail();
+  } catch (error) {
+    showToast(t('common.failed', { error: describeError(error) }), 'error');
+  } finally {
+    applying.value = false;
+  }
 }
 
 watch(
   () => props.torrentId,
   (newId) => {
+    exitBatch();
+    closeContextMenu();
     if (!sessionCollapsedCache.has(newId)) {
       sessionCollapsedCache.set(newId, new Set());
     }
@@ -559,6 +612,8 @@ async function changePriority(index: number, e: Event) {
   flex-wrap: wrap;
 }
 
+.priority-controls { display: flex; align-items: center; gap: 8px; }
+
 .batch-priority {
   display: inline-flex;
   align-items: center;
@@ -617,6 +672,7 @@ async function changePriority(index: number, e: Event) {
   display: flex;
   align-items: center;
   height: 34px;
+  padding-left: calc(16px + var(--depth) * 20px);
   padding-right: 16px;
   font-size: 12px;
   border-bottom: 1px solid var(--fluent-border-subtle);
@@ -855,5 +911,69 @@ async function changePriority(index: number, e: Event) {
   height: 1px;
   margin: 4px 6px;
   background: var(--fluent-border-subtle);
+}
+
+@media (max-width: 767px) {
+  .file-tree-header { padding: 4px 10px; gap: 4px 8px; }
+  .file-tree-summary { flex: 1 1 150px; font-size: 11px; }
+  .file-tree-actions { width: 100%; gap: 4px 8px; }
+  .batch-link, .batch-apply-btn { min-height: 38px; font-size: 13px; }
+  .batch-link { background: transparent; border: none; padding: 0 4px; color: var(--fluent-accent); }
+  .file-tree-selection { flex: 1 0 auto; font-size: 12px; }
+  .priority-controls { margin-left: auto; }
+  .batch-mode .batch-apply-btn:not(:disabled) { background: var(--fluent-accent); color: white; }
+  .priority-select { height: 36px; font-size: 13px; max-width: 35vw; }
+  .file-nodes-list { min-height: 0; overscroll-behavior: contain; }
+  .tree-row {
+    display: grid;
+    grid-template-columns: 30px 28px 18px minmax(0, 1fr);
+    grid-template-rows: 32px auto;
+    --indent: clamp(16px, 4vw, 22px);
+    --branch-y: 22px;
+    padding: 6px 10px 6px calc(4px + var(--depth) * var(--indent));
+    min-width: calc(260px + var(--depth) * var(--indent));
+    height: auto;
+    min-height: 54px;
+    gap: 3px 4px;
+  }
+  .mini-progress-track { display: none; }
+  .tree-guides { left: 19px; bottom: -1px; }
+  .tree-row.dir-open::after {
+    content: '';
+    position: absolute;
+    left: calc(19px + var(--depth) * var(--indent));
+    top: calc(var(--branch-y) + 9px);
+    bottom: -1px;
+    width: 1px;
+    background: var(--md-text-disabled);
+    pointer-events: none;
+  }
+  .guide-col { width: var(--indent); }
+  .guide-col::before, .guide-current::after { left: 0; background: var(--md-text-disabled); }
+  .guide-current.guide-stop::before { bottom: auto; height: var(--branch-y); }
+  .guide-current::after { top: var(--branch-y); width: calc(var(--indent) - 8px); }
+  .tree-row:not(.is-dir) .guide-current::after { width: calc(var(--indent) + 13px); }
+  .tree-row.is-dir .node-name { font-weight: 600; }
+  .expand-placeholder { grid-area: 1 / 1; width: 30px; flex-shrink: 0; }
+  .expand-icon { grid-area: 1 / 1; width: 30px; height: 32px; padding: 5px; }
+  .tree-checkbox { grid-area: 1 / 2; margin: 0 6px; }
+  .node-type-icon { grid-area: 1 / 3; width: 18px; margin: 0; flex-shrink: 0; }
+  .node-name { grid-area: 1 / 4; font-size: 13px; margin: 0; }
+  .node-meta { grid-area: 2 / 2 / 3 / -1; margin: 0; font-size: 12px; flex-wrap: wrap; }
+  .rename-file-btn { width: 36px; height: 36px; margin-left: auto; }
+  .batch-mode .node-meta { pointer-events: none; }
+  .batch-mode .tree-row { min-height: 56px; }
+}
+@media (max-width: 420px) {
+  .priority-controls { width: 100%; }
+  .batch-priority, .batch-apply-btn { flex: 1; }
+  .batch-priority-select { width: 100%; max-width: none; }
+  .file-tree-header > .batch-apply-btn { flex: none; }
+}
+@media (min-width: 560px) and (max-width: 767px) {
+  .file-tree-container .tree-row { display: flex; min-height: 48px; padding-block: 4px; --branch-y: 50%; min-width: calc(470px + var(--depth) * var(--indent)); }
+  .tree-row .node-meta { gap: 8px; margin-left: auto; flex-wrap: nowrap; }
+  .tree-row .node-name { min-width: 0; margin-right: 8px; }
+  .tree-row .expand-icon { flex-shrink: 0; }
 }
 </style>

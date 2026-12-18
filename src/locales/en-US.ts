@@ -360,6 +360,8 @@ export default {
     noData: 'No data yet',
   },
   sidebar: {
+    searchGroups: 'Search tags, paths or trackers',
+    noGroups: 'No matching groups',
     filters: 'Filters',
     all: 'All Torrents',
     active: 'Active',

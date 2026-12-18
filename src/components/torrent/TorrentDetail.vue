@@ -18,7 +18,9 @@
     <div class="dock-resize-handle" @mousedown.prevent="startResize" :title="t('detail.resizeHint')"></div>
 
     <!-- 移动端顶部滑动手柄条 -->
-    <div class="sheet-drag-handle-bar mobile-only">
+    <div class="sheet-drag-handle-bar mobile-only"
+      @touchstart="dragY = $event.touches[0].clientY"
+      @touchend="finishDrag" @touchcancel="dragY = null">
       <div class="sheet-drag-handle"></div>
     </div>
 
@@ -50,7 +52,7 @@
         <!-- 展开 / 收起高度 -->
         <button
           class="dock-btn"
-          @click="toggleDetailHeight"
+          @click="toggleHeight"
           :title="isDetailExpanded ? t('detail.collapsePanel') : t('detail.expandPanel')"
         >
           <FluentIcon :name="isDetailExpanded ? 'expand_more' : 'expand_less'" />
@@ -540,7 +542,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onUnmounted } from 'vue';
+import { ref, computed, onUnmounted, watch } from 'vue';
 import {
   state,
   formatBytes,
@@ -656,7 +658,34 @@ const peerSources = computed(() => {
   ].filter((source) => source.value > 0);
 });
 
-const isDetailExpanded = computed(() => state.detailHeight > 420);
+const mobile = window.matchMedia('(max-width: 767px)');
+const smallScreen = ref(mobile.matches);
+const syncScreen = () => { smallScreen.value = mobile.matches; };
+mobile.addEventListener('change', syncScreen);
+onUnmounted(() => mobile.removeEventListener('change', syncScreen));
+const sheetExpanded = ref(false);
+const isDetailExpanded = computed(() => smallScreen.value ? sheetExpanded.value : state.detailHeight > 420);
+let dragY: number | null = null;
+
+function toggleHeight() {
+  if (smallScreen.value) sheetExpanded.value = !sheetExpanded.value;
+  else toggleDetailHeight();
+}
+
+function finishDrag(event: TouchEvent) {
+  if (dragY === null) return;
+  const delta = event.changedTouches[0].clientY - dragY;
+  dragY = null;
+  if (delta < -36) sheetExpanded.value = true;
+  if (delta > 48) closeDetail();
+}
+
+watch(() => state.detailOpen, open => {
+  if (!open && smallScreen.value) {
+    sheetExpanded.value = false;
+    currentTab.value = 'general';
+  }
+});
 
 let resizeStartY = 0;
 let resizeStartHeight = 0;
@@ -1326,6 +1355,22 @@ function handleSetLocation() {
 }
 
 /* 详情表格 */
+.peers-pane,
+.trackers-pane {
+  overflow: auto;
+}
+
+.peer-source-bar,
+.trackers-pane .tracker-actions-bar {
+  position: sticky;
+  left: 0;
+}
+
+.peers-pane .detail-table td,
+.detail-table th {
+  white-space: nowrap;
+}
+
 .detail-table {
   width: 100%;
   border-collapse: collapse;
@@ -1556,7 +1601,7 @@ function handleSetLocation() {
   background-color: var(--fluent-border-divider);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .mobile-detail-backdrop {
     display: block;
     position: fixed;
@@ -1571,6 +1616,8 @@ function handleSetLocation() {
     right: 0;
     bottom: 0;
     height: 75vh;
+    height: 75dvh;
+    padding-bottom: env(safe-area-inset-bottom);
     max-height: 85vh;
     border-radius: 16px 16px 0 0;
     border-top: none;
@@ -1583,6 +1630,7 @@ function handleSetLocation() {
 
   .desktop-detail-dock.detail-expanded {
     height: 92vh;
+    height: 92dvh;
     max-height: 92vh;
   }
 
@@ -1597,18 +1645,56 @@ function handleSetLocation() {
 
   .sheet-drag-handle-bar {
     display: flex;
-    height: 12px;
-    padding-top: 3px;
+    height: 24px;
+    touch-action: none;
+    padding-top: 0;
     background-color: var(--fluent-bg-subtle);
     border-radius: 16px 16px 0 0;
   }
 
   .dock-header {
-    height: 38px;
-    padding: 0 14px;
+    height: auto;
+    flex-shrink: 0;
+    padding: 0 6px 8px 14px;
+    gap: 6px;
   }
 
+  .dock-title-block {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    white-space: normal;
+  }
+  .dock-title-block .info-icon, .dock-error-badge { display: none; }
+  .dock-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.4;
+    max-width: none;
+  }
+  .dock-actions { flex-shrink: 0; gap: 0; }
+  .dock-btn { width: 42px; height: 44px; }
+  .dock-content { min-height: 0; overscroll-behavior: contain; }
+  .torrent-error-banner { max-height: 28%; overflow-y: auto; }
+  .general-pane { padding: 0 14px; }
+  .info-card {
+    padding: 12px 0;
+    border: 0;
+    border-bottom: 1px solid var(--fluent-border-subtle);
+    border-radius: 0;
+    background: transparent;
+    min-width: 0;
+  }
+  .info-row { font-size: 13px; margin-bottom: 6px; }
+  .card-title { font-size: 13px; margin-bottom: 10px; }
+  .info-row .value.path-value { white-space: normal; overflow-wrap: anywhere; }
+  .info-row .label { white-space: normal; max-width: 48%; }
   .dock-tabs {
+    height: 44px;
+    overflow-y: hidden;
     overflow-x: auto;
     white-space: nowrap;
     -webkit-overflow-scrolling: touch;
@@ -1620,16 +1706,27 @@ function handleSetLocation() {
     display: none;
   }
 
+  .tab-item .tab-icon { display: none; }
+
   .tab-item {
-    flex-shrink: 0;
-    padding: 0 12px;
-    height: 34px;
-    font-size: 12px;
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 8px;
+    height: 100%;
+    font-size: 13px;
+    font-weight: 600;
   }
 
   .general-grid {
-    grid-template-columns: 1fr !important;
+    gap: 0;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
+}
+
+@media (max-width: 480px) {
+  .tab-item .tab-badge { display: none; }
+  .dock-tabs { padding: 0 2px; }
+  .tab-item { padding: 0 5px; }
 }
 
 .path-value {

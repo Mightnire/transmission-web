@@ -707,7 +707,12 @@ async function submit() {
 }
 
 @media (max-width: 600px) {
-  .add-dialog {
+  .add-dialog .multi-link-textarea {
+    min-height: 110px;
+    font-family: inherit;
+  }
+
+  .add-dialog:not(.embedded-card) {
     width: calc(100vw - 16px);
     max-height: 92vh;
     margin: 8px;

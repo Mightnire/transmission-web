@@ -360,6 +360,8 @@ export default {
     noData: '暂无数据',
   },
   sidebar: {
+    searchGroups: '搜索标签、路径或 Tracker',
+    noGroups: '没有匹配的分组',
     filters: '状态过滤',
     all: '全部任务',
     active: '活跃传输',

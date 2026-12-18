@@ -27,35 +27,14 @@
       <!-- Ribbon 选项卡列表 (桌面端展示，纯正 Office 2016 纯文字高效规范) -->
       <nav class="ribbon-tabs desktop-only">
         <button
+          v-for="tab in ribbonTabs"
+          :key="tab"
           class="ribbon-tab-btn"
-          :class="{ active: currentTab === 'tasks' && !isRibbonCollapsed }"
-          @click.stop="selectTab('tasks')"
+          :class="{ active: currentTab === tab && !isRibbonCollapsed }"
+          :aria-pressed="currentTab === tab && !isRibbonCollapsed"
+          @click.stop="selectTab(tab)"
         >
-          <span class="tab-text">{{ t('ribbon.tabs.tasks') }}</span>
-        </button>
-
-        <button
-          class="ribbon-tab-btn"
-          :class="{ active: currentTab === 'transfer' && !isRibbonCollapsed }"
-          @click.stop="selectTab('transfer')"
-        >
-          <span class="tab-text">{{ t('ribbon.tabs.transfer') }}</span>
-        </button>
-
-        <button
-          class="ribbon-tab-btn"
-          :class="{ active: currentTab === 'tools' && !isRibbonCollapsed }"
-          @click.stop="selectTab('tools')"
-        >
-          <span class="tab-text">{{ t('ribbon.tabs.tools') }}</span>
-        </button>
-
-        <button
-          class="ribbon-tab-btn"
-          :class="{ active: currentTab === 'view' && !isRibbonCollapsed }"
-          @click.stop="selectTab('view')"
-        >
-          <span class="tab-text">{{ t('ribbon.tabs.view') }}</span>
+          <span class="tab-text">{{ t('ribbon.tabs.' + tab) }}</span>
         </button>
 
         <!-- 上下文标签页：类似 Word 图片格式 (选中种子时高亮出现) -->
@@ -820,18 +799,6 @@
     <div class="mobile-compact-bar mobile-only">
       <!-- 模式 A：无选中任务时的常规工具条 -->
       <template v-if="!hasSelection">
-        <button class="fluent-btn-mobile btn-primary" @click="openFileMenu('add')" :title="t('toolbar.add')">
-          <FluentIcon name="add" />
-        </button>
-        <button class="fluent-btn-mobile" @click="handleStart" :title="t('toolbar.start')">
-          <FluentIcon name="fast_forward" class="text-success" />
-        </button>
-        <button class="fluent-btn-mobile" @click="handleStop" :title="t('toolbar.pause')">
-          <FluentIcon name="pause_circle_outline" class="text-warning" />
-        </button>
-        <button class="fluent-btn-mobile" @click="selectAllTorrents" :title="t('ribbon.selectAll')">
-          <FluentIcon name="select_all" />
-        </button>
         <div class="mobile-search-wrap">
           <FluentIcon name="search" class="search-prefix-icon" />
           <input
@@ -848,50 +815,34 @@
             <FluentIcon name="close" />
           </button>
         </div>
-        <button class="fluent-btn-mobile" @click="mobileMenuOpen = true" :title="t('ribbon.moreActions')">
-          <FluentIcon name="more_vert" />
+        <button class="fluent-btn-mobile" @click="openFileMenu('add')" :aria-label="t('toolbar.add')">
+          <FluentIcon name="add" class="text-accent" />
         </button>
       </template>
-
-      <!-- 模式 B：有选中任务时的批量选择工具条 -->
       <template v-else>
-        <div class="selection-badge">
-          <span class="badge-text">{{ t('ribbon.selectedCount', { count: selectedCount }) }}</span>
-        </div>
-        <button class="fluent-btn-mobile" @click="selectAllTorrents" :title="t('ribbon.selectAll')">
-          <FluentIcon name="select_all" />
-        </button>
-        <button class="fluent-btn-mobile" @click="invertSelection" :title="t('common.invertSelection')">
-          <FluentIcon name="invert_selection" />
-        </button>
-        <button class="fluent-btn-mobile" @click="state.batchTagsDialogOpen = true" :title="t('ribbon.batchTags')">
-          <FluentIcon name="local_offer" class="text-accent" />
-        </button>
-        <button class="fluent-btn-mobile" @click="handleStart" :title="t('common.start')">
-          <FluentIcon name="play_arrow" class="text-success" />
-        </button>
-        <button class="fluent-btn-mobile" @click="handleStop" :title="t('common.pause')">
-          <FluentIcon name="pause" class="text-warning" />
-        </button>
-        <button class="fluent-btn-mobile" @click="handleRemove(false)" :title="t('common.delete')">
-          <FluentIcon name="delete" class="text-danger" />
-        </button>
-        <button class="fluent-btn-mobile" v-if="selectedCount >= 1" @click="openProps" :title="t('ribbon.tabs.torrentProps')">
-          <FluentIcon name="tune" />
-        </button>
-        <button class="fluent-btn-mobile clear-sel-btn" @click="clearSelection" :title="t('common.cancel')">
+        <button class="fluent-btn-mobile" @click="clearSelection" :aria-label="t('common.deselectAll')">
           <FluentIcon name="close" />
         </button>
-        <button class="fluent-btn-mobile" @click="mobileMenuOpen = true" :title="t('ribbon.moreActions')">
-          <FluentIcon name="more_vert" />
+        <span class="selection-count">{{ t('ribbon.selectedCount', { count: selectedCount }) }}</span>
+        <button class="fluent-btn-mobile" @click="handleStart" :aria-label="t('common.start')">
+          <FluentIcon name="play_arrow" class="text-success" />
+        </button>
+        <button class="fluent-btn-mobile" @click="handleStop" :aria-label="t('common.pause')">
+          <FluentIcon name="pause" class="text-warning" />
+        </button>
+        <button class="fluent-btn-mobile" @click="handleRemove(false)" :aria-label="t('common.delete')">
+          <FluentIcon name="delete" class="text-danger" />
         </button>
       </template>
+      <button class="fluent-btn-mobile" @click="mobileMenuOpen = true" :aria-label="t('ribbon.moreActions')">
+        <FluentIcon name="more_vert" />
+      </button>
     </div>
 
     <!-- 4. 移动端吸顶微胶囊状态小栏 (紧随移动工具条下方，常驻展示) -->
     <div class="mobile-sub-status-bar mobile-only">
-      <!-- 左侧：任务总数 / 选中汇总 (完全套用桌面状态栏逻辑) -->
-      <div class="sub-stat-summary">
+      <!-- 任务总数或选中任务的合计大小 -->
+      <div class="sub-stat-summary" :class="{ 'total-count': !hasSelection }">
         <span class="sub-stat-count">{{ selectionText }}</span>
       </div>
 
@@ -1017,31 +968,35 @@
     <!-- 移动端操作面板：把 Ribbon 的常用命令收进底部弹出层 -->
     <Teleport to="body">
       <div class="mobile-sheet-backdrop mobile-only" v-if="mobileMenuOpen" @click="mobileMenuOpen = false"></div>
-      <div class="mobile-sheet mobile-only" v-if="mobileMenuOpen" @click.stop>
-        <div class="mobile-sheet-handle"></div>
-        <div class="mobile-sheet-title">{{ t('ribbon.moreActions') }}</div>
-        <div class="mobile-sheet-grid">
-          <button class="mobile-sheet-action" @click="runMobile(() => openFileMenu('add'))">
-            <FluentIcon name="add" />
-            <span>{{ t('toolbar.add') }}</span>
-          </button>
+      <div class="mobile-sheet mobile-only" v-if="mobileMenuOpen" @click.stop
+        role="dialog" aria-labelledby="mobile-sheet-title" @keydown.esc.stop="mobileMenuOpen = false">
+        <div class="mobile-sheet-header" @touchstart="sheetStartY = $event.touches[0].clientY"
+          @touchend="dismissSheet" @touchcancel="sheetStartY = null">
+          <div class="mobile-sheet-handle"></div>
+          <div id="mobile-sheet-title" class="mobile-sheet-title">
+            {{ hasSelection ? t('ribbon.selectedCount', { count: selectedCount }) : t('ribbon.moreActions') }}
+          </div>
+        </div>
+        <div v-if="!hasSelection" class="mobile-sheet-list">
           <button class="mobile-sheet-action" @click="runMobile(() => openFileMenu())">
             <FluentIcon name="dashboard" />
             <span>{{ t('backstage.backstageView') }}</span>
           </button>
           <button class="mobile-sheet-action" @click="runMobile(handleStart)">
-            <FluentIcon :name="hasSelection ? 'play_arrow' : 'fast_forward'" />
-            <span>{{ hasSelection ? t('common.start') : t('toolbar.startAll') }}</span>
+            <FluentIcon name="fast_forward" />
+            <span>{{ t('toolbar.startAll') }}</span>
           </button>
           <button class="mobile-sheet-action" @click="runMobile(handleStop)">
-            <FluentIcon :name="hasSelection ? 'pause' : 'pause_circle_outline'" />
-            <span>{{ hasSelection ? t('common.pause') : t('toolbar.pauseAll') }}</span>
+            <FluentIcon name="pause_circle_outline" />
+            <span>{{ t('toolbar.pauseAll') }}</span>
           </button>
+        </div>
+        <div :class="hasSelection ? 'mobile-sheet-grid' : 'mobile-sheet-list'">
           <button class="mobile-sheet-action" @click="runMobile(isAllSelected ? clearSelection : selectAllTorrents)">
             <FluentIcon :name="isAllSelected ? 'close' : 'select_all'" />
             <span>{{ isAllSelected ? t('common.deselectAll') : t('ribbon.selectAll') }}</span>
           </button>
-          <button class="mobile-sheet-action" @click="runMobile(invertSelection)">
+          <button class="mobile-sheet-action" v-if="hasSelection" @click="runMobile(invertSelection)">
             <FluentIcon name="invert_selection" />
             <span>{{ t('common.invertSelection') }}</span>
           </button>
@@ -1049,35 +1004,37 @@
             <FluentIcon name="local_offer" />
             <span>{{ t('ribbon.batchTags') }}</span>
           </button>
-          <button class="mobile-sheet-action" v-if="hasSelection" @click="runMobile(openProps)">
+        </div>
+        <div v-if="hasSelection" class="mobile-sheet-list">
+          <button class="mobile-sheet-action" @click="runMobile(openProps)">
             <FluentIcon name="tune" />
             <span>{{ t('ribbon.props') }}</span>
           </button>
-          <button class="mobile-sheet-action" v-if="hasSelection" @click="runMobile(handleRename)">
+          <button class="mobile-sheet-action" v-if="selectedCount === 1" @click="runMobile(handleRename)">
             <FluentIcon name="edit" />
             <span>{{ t('ribbon.rename') }}</span>
           </button>
-          <button class="mobile-sheet-action" v-if="hasSelection" @click="runMobile(openLocationDialog)">
+          <button class="mobile-sheet-action" @click="runMobile(openLocationDialog)">
             <FluentIcon name="folder_open" />
             <span>{{ t('ribbon.setLocation') }}</span>
           </button>
-          <button class="mobile-sheet-action" v-if="hasSelection" @click="runMobile(confirmVerifySelected)">
+        </div>
+        <div v-if="hasSelection" class="mobile-sheet-list">
+          <button class="mobile-sheet-action" @click="runMobile(confirmVerifySelected)">
             <FluentIcon name="check_circle_outline" />
             <span>{{ t('common.verify') }}</span>
           </button>
-          <button class="mobile-sheet-action" v-if="hasSelection" @click="runMobile(reannounceSelected)">
+          <button class="mobile-sheet-action" @click="runMobile(handleReannounce)">
             <FluentIcon name="sync" />
             <span>{{ t('ribbon.reannounce') }}</span>
           </button>
-          <button class="mobile-sheet-action danger" v-if="hasSelection" @click="runMobile(() => handleRemove(false))">
-            <FluentIcon name="delete" />
-            <span>{{ t('common.delete') }}</span>
-          </button>
-          <button class="mobile-sheet-action" v-if="state.viewMode === 'table'" @click="runMobile(() => (state.columnsDialogOpen = true))">
+        </div>
+        <div v-if="!hasSelection && state.viewMode === 'table'" class="mobile-sheet-list">
+          <button class="mobile-sheet-action" @click="runMobile(() => (state.columnsDialogOpen = true))">
             <FluentIcon name="view_column" />
             <span>{{ t('ribbon.customizeCols') }}</span>
           </button>
-          <button class="mobile-sheet-action" v-if="state.viewMode === 'table'" @click="runMobile(handleResetColumns)">
+          <button class="mobile-sheet-action" @click="runMobile(handleResetColumns)">
             <FluentIcon name="arrow_undo" />
             <span>{{ t('ribbon.resetCols') }}</span>
           </button>
@@ -1180,6 +1137,7 @@
 import { ref, computed, reactive, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import {
   state,
+  isAllSelected,
   toggleTurtleMode,
   startSelected,
   stopSelected,
@@ -1219,9 +1177,18 @@ import { rpc } from '../../api/rpc';
 import { t, currentLocale, setLocale, LocaleKey } from '../../locales';
 
 const isDark = ref(document.documentElement.getAttribute('data-theme') === 'dark');
+const ribbonTabs = ['tasks', 'transfer', 'tools', 'view'] as const;
 const currentTab = ref<'tasks' | 'transfer' | 'tools' | 'view' | 'torrentProps'>('tasks');
 const isRibbonCollapsed = ref(localStorage.getItem('ribbon_collapsed') === 'true');
 const mobileMenuOpen = ref(false);
+let sheetStartY: number | null = null;
+
+function dismissSheet(event: TouchEvent) {
+  if (sheetStartY !== null && event.changedTouches[0].clientY - sheetStartY > 48) {
+    mobileMenuOpen.value = false;
+  }
+  sheetStartY = null;
+}
 
 // 下拉菜单浮层状态
 const menus = reactive({
@@ -1281,8 +1248,7 @@ function closeAllMenus() {
 
 // 移动端顶部微胶囊状态条：速率与限速状态
 const selectedTorrents = computed(() => {
-  if (state.selectedIds.length === 0) return [];
-  const set = new Set(state.selectedIds);
+  const set = new Set(targetTorrentIds.value);
   return state.torrents.filter((t) => set.has(t.id));
 });
 
@@ -1290,17 +1256,9 @@ const selectedSize = computed(() => {
   return selectedTorrents.value.reduce((acc, cur) => acc + (cur.totalSize || cur.sizeWhenDone || 0), 0);
 });
 
-const selectionText = computed(() => {
-  const count = state.selectedIds.length;
-  if (count === 0) {
-    return t('statusbar.totalItems', { count: state.torrents.length });
-  }
-  return t('statusbar.selectedItems', {
-    total: state.torrents.length,
-    count,
-    size: formatBytes(selectedSize.value),
-  });
-});
+const selectionText = computed(() => hasSelection.value
+  ? formatBytes(selectedSize.value)
+  : t('statusbar.totalItems', { count: state.torrents.length }));
 
 const currentRateDownload = computed(() => {
   return state.stats?.downloadSpeed ?? state.torrents.reduce((acc, t) => acc + (t.rateDownload || 0), 0);
@@ -1457,10 +1415,6 @@ const selectedCount = computed(() => {
   return state.selectedIds.length > 0 ? state.selectedIds.length : (state.selectedId !== null ? 1 : 0);
 });
 
-const isAllSelected = computed(() => {
-  return state.torrents.length > 0 && selectedCount.value === state.torrents.length;
-});
-
 const selectedTorrentId = computed(() => {
   if (state.selectedId !== null) return state.selectedId;
   if (state.selectedIds.length > 0) return state.selectedIds[0];
@@ -1497,7 +1451,7 @@ watch(hasSelection, (newVal) => {
     nextTick(() => {
       const ctxTab = document.querySelector('.ribbon-tab-btn.contextual-tab') as HTMLElement | null;
       if (ctxTab) {
-        ctxTab.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        ctxTab.scrollIntoView({ behavior: 'instant', inline: 'nearest', block: 'nearest' });
       }
     });
   }
@@ -1585,7 +1539,7 @@ function selectTab(tab: 'tasks' | 'transfer' | 'tools' | 'view' | 'torrentProps'
   nextTick(() => {
     const activeEl = document.querySelector('.ribbon-tab-btn.active') as HTMLElement | null;
     if (activeEl) {
-      activeEl.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      activeEl.scrollIntoView({ behavior: 'instant', inline: 'nearest', block: 'nearest' });
     }
   });
 }
@@ -1620,6 +1574,10 @@ function handleKeyDown(e: KeyboardEvent) {
   const isInput = targetTag === 'input' || targetTag === 'textarea';
 
   if (e.key === 'Escape') {
+    if (mobileMenuOpen.value) {
+      mobileMenuOpen.value = false;
+      return;
+    }
     closeAllMenus();
     if (!isInput && hasSelection.value) {
       clearSelection();
@@ -1966,12 +1924,12 @@ function toggleTheme() {
   background: transparent;
   border: none !important;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: rgba(255, 255, 255, 0.92);
   cursor: pointer;
   border-radius: 0 !important;
   box-shadow: none !important;
-  transition: all 0.1s ease;
+  transition: none;
   white-space: nowrap;
   flex-shrink: 0;
   position: relative;
@@ -1983,16 +1941,19 @@ function toggleTheme() {
   color: #ffffff;
 }
 
-/* 激活状态：彻底消除 1px 底横线，无缝与画板融为一体，坚决无 border-radius */
 .ribbon-tab-btn.active {
   background-color: var(--fluent-bg-canvas);
   color: var(--ribbon-header-tab-active-text);
   font-weight: 600;
-  border: none !important;
-  border-bottom: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
   z-index: 2;
+}
+
+.ribbon-tab-btn.active:not(.contextual-tab)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background-color: currentColor;
 }
 
 /* Office 2016 鲜艳上下文选项卡 (告别与红色混浊的脏暗紫！高辨识度琥珀指示金顶) */
@@ -2260,7 +2221,6 @@ function toggleTheme() {
   border-radius: var(--fluent-radius);
   cursor: pointer;
   color: var(--md-text-primary);
-  transition: all 0.15s ease;
   flex-shrink: 0;
 }
 
@@ -2274,12 +2234,6 @@ function toggleTheme() {
 }
 
 .fluent-btn-large.primary-btn .large-icon {
-  color: var(--fluent-accent);
-}
-
-.fluent-btn-large.active {
-  background-color: rgba(0, 120, 212, 0.12);
-  border-color: var(--fluent-accent);
   color: var(--fluent-accent);
 }
 
@@ -2346,7 +2300,6 @@ function toggleTheme() {
   border: 1px solid var(--fluent-border-subtle);
   border-radius: var(--fluent-radius);
   background-color: var(--fluent-bg-canvas);
-  transition: all 0.15s ease;
 }
 
 .fluent-split-btn:hover {
@@ -2413,7 +2366,6 @@ function toggleTheme() {
   color: var(--md-text-primary);
   font-size: 11px;
   cursor: pointer;
-  transition: all 0.15s ease;
   white-space: nowrap;
 }
 
@@ -2432,16 +2384,15 @@ function toggleTheme() {
   font-weight: 500;
 }
 
-.fluent-btn-small.ribbon-toggle-btn.active {
-  background-color: rgba(0, 0, 0, 0.08);
-  border-color: rgba(0, 0, 0, 0.18);
-  color: var(--fluent-accent);
+.fluent-ribbon-root :is(.fluent-btn-large, .fluent-btn-small, .fluent-toggle-item).active {
+  background-color: rgba(0, 120, 212, 0.12);
+  border-color: var(--fluent-accent);
+  color: var(--fluent-accent-hover);
   font-weight: 600;
 }
 
-[data-theme="dark"] .fluent-btn-small.ribbon-toggle-btn.active {
-  background-color: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
+[data-theme="dark"] .fluent-ribbon-root :is(.fluent-btn-large, .fluent-btn-small, .fluent-toggle-item).active {
+  background-color: rgba(96, 205, 255, 0.15);
   color: #60cdff;
 }
 
@@ -2469,7 +2420,6 @@ function toggleTheme() {
   color: var(--md-text-primary);
   background: transparent;
   border: 1px solid transparent;
-  transition: background-color 0.1s ease;
   width: 100%;
   box-sizing: border-box;
 }
@@ -2537,7 +2487,6 @@ function toggleTheme() {
   background-repeat: no-repeat;
   background-position: right 4px center;
   background-size: 12px 12px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 [data-theme="dark"] .office-select-row .fluent-select {
@@ -2566,18 +2515,10 @@ function toggleTheme() {
   color: var(--md-text-primary);
   font-size: 11px;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .fluent-toggle-item:hover {
   background-color: var(--fluent-bg-hover);
-}
-
-.fluent-toggle-item.active {
-  background-color: rgba(0, 120, 212, 0.12);
-  border-color: rgba(0, 120, 212, 0.3);
-  color: var(--fluent-accent);
-  font-weight: 500;
 }
 
 .fluent-toggle-item.compact {
@@ -2682,6 +2623,8 @@ function toggleTheme() {
 
 /* 优先级三段组 */
 .priority-btn-group {
+  flex-shrink: 0;
+  margin-right: 8px;
   display: inline-flex;
   border: 1px solid var(--fluent-border-subtle);
   border-radius: 4px;
@@ -2706,14 +2649,18 @@ function toggleTheme() {
   border-right: none;
 }
 
-.priority-btn:hover {
-  background-color: var(--fluent-bg-hover);
+.priority-btn.active {
+  background-color: rgba(0, 120, 212, 0.13);
+  color: var(--fluent-accent-hover);
 }
 
-.priority-btn.active {
-  background-color: rgba(0, 120, 212, 0.15);
-  color: var(--fluent-accent);
-  font-weight: 600;
+[data-theme="dark"] .priority-btn.active {
+  background-color: rgba(96, 205, 255, 0.15);
+  color: #60cdff;
+}
+
+.priority-btn:hover:not(.active) {
+  background-color: var(--fluent-bg-hover);
 }
 
 .single-row-input {
@@ -2771,11 +2718,22 @@ function toggleTheme() {
   right: 0;
   bottom: 0;
   z-index: 1201;
-  padding: 8px 14px calc(18px + env(safe-area-inset-bottom));
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 14px calc(12px + env(safe-area-inset-bottom));
   border-radius: 16px 16px 0 0;
   background: var(--fluent-bg-canvas);
   box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.28);
   animation: mobileSheetUp 0.2s ease-out;
+}
+
+.mobile-sheet-header {
+  position: sticky;
+  top: 0;
+  padding: 10px 0;
+  background: var(--fluent-bg-canvas);
+  touch-action: none;
 }
 
 .mobile-sheet-handle {
@@ -2787,8 +2745,7 @@ function toggleTheme() {
 }
 
 .mobile-sheet-title {
-  margin-bottom: 10px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--md-text-primary);
 }
@@ -2799,19 +2756,35 @@ function toggleTheme() {
   gap: 2px;
 }
 
+.mobile-sheet-list {
+  padding: 4px 0;
+  border-top: 1px solid var(--fluent-border-subtle);
+}
+
 .mobile-sheet-action {
   display: flex;
-  flex-direction: column;
+  width: 100%;
+  min-width: 0;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 64px;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px;
   border: none;
-  border-radius: 6px;
   background: transparent;
   color: var(--md-text-primary);
-  font-size: 11px;
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+.mobile-sheet-grid .mobile-sheet-action {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 13px;
+  padding-bottom: 12px;
 }
 
 .mobile-sheet-action:hover {
@@ -2823,10 +2796,6 @@ function toggleTheme() {
   color: var(--md-text-secondary);
 }
 
-.mobile-sheet-action.danger .fluent-icon {
-  color: #c62828;
-}
-
 @keyframes mobileSheetUp {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
@@ -2835,27 +2804,23 @@ function toggleTheme() {
 .mobile-compact-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  background-color: var(--fluent-bg-canvas);
+  gap: 2px;
+  padding: 4px 6px;
+  background: var(--fluent-bg-canvas);
   border-bottom: 1px solid var(--fluent-border-subtle);
 }
 
 .fluent-btn-mobile {
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
-  border-radius: 6px;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--fluent-bg-subtle);
-  border: 1px solid var(--fluent-border-subtle);
+  background: transparent;
+  border: none;
   color: var(--md-text-primary);
   cursor: pointer;
-  font-size: 20px;
-  transition: all 0.15s ease;
-  box-sizing: border-box;
 }
 
 .fluent-btn-mobile .fluent-svg-icon {
@@ -2868,13 +2833,8 @@ function toggleTheme() {
   background: var(--fluent-bg-hover);
 }
 
-.fluent-btn-mobile.btn-primary {
-  background-color: var(--fluent-accent);
-  color: #ffffff;
-  border-color: transparent;
-}
-
 .mobile-search-wrap {
+  min-width: 0;
   flex: 1;
   display: flex;
   align-items: center;
@@ -2895,6 +2855,7 @@ function toggleTheme() {
 }
 
 .mobile-search-input {
+  min-width: 0;
   flex: 1;
   border: none;
   background: transparent;
@@ -2919,20 +2880,12 @@ function toggleTheme() {
   height: 16px;
 }
 
-.selection-badge {
-  order: 99;
-  margin-left: auto;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  height: 32px;
-  line-height: 1;
-  padding: 0 10px;
-  background-color: rgba(0, 120, 212, 0.1);
-  border-radius: 6px;
-  font-size: 12px;
-  color: var(--fluent-accent);
+.selection-count {
+  flex: 1;
+  font-size: 13px;
   font-weight: 600;
+  color: var(--md-text-primary);
+  overflow-wrap: anywhere;
 }
 
 /* 顶部吸顶微胶囊状态小栏 */
@@ -2962,12 +2915,20 @@ function toggleTheme() {
   white-space: nowrap;
 }
 
+@media (max-width: 480px) {
+  .sub-stat-summary.total-count,
+  .sub-speed-btn .sub-speed-limit {
+    display: none;
+  }
+}
+
 .sub-stat-speeds {
   display: flex;
   align-items: center;
   gap: 5px;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .sub-speed-btn {
@@ -3503,5 +3464,10 @@ function toggleTheme() {
   .fluent-ribbon-root .ribbon-body .office-select-row {
     gap: 2px;
   }
+}
+
+.ribbon-tabs, .ribbon-body, .ribbon-body :deep(*) {
+  transition: none;
+  animation: none;
 }
 </style>

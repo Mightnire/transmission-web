@@ -360,6 +360,8 @@ export default {
     noData: 'Пока нет данных',
   },
   sidebar: {
+    searchGroups: 'Поиск меток, путей и трекеров',
+    noGroups: 'Нет подходящих групп',
     filters: 'Фильтры',
     all: 'Все торренты',
     active: 'Активные',

@@ -17,7 +17,7 @@
             </div>
           </div>
 
-          <button class="nav-back" @click="closeFileMenu">
+          <button class="nav-back" :aria-label="t('backstage.back')" @click="closeFileMenu">
             <FluentIcon name="chevron_left" />
             <span>{{ t('backstage.back') }}</span>
           </button>

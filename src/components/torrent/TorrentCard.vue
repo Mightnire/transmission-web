@@ -3,6 +3,12 @@
     class="fluent-torrent-card"
     :class="{ selected: isSelected }"
     @click="handleCardClick"
+    @pointerdown="beginPress"
+    @pointermove="movePress"
+    @pointerup="cancelPress"
+    @pointercancel="cancelPress"
+    @pointerleave="cancelPress"
+    @contextmenu="onContextMenu"
   >
     <!-- 卡片主体内容 -->
     <div class="card-inner">
@@ -11,13 +17,14 @@
         <label class="checkbox-wrapper" @click.stop>
           <input
             type="checkbox"
-            class="fluent-checkbox"
+            class="fluent-checkbox" :aria-label="torrent.name"
             :checked="isSelected"
             @change="toggleSelect"
           />
         </label>
 
-        <div class="torrent-name" :title="torrent.name">
+        <div class="torrent-name" :title="torrent.name" role="button" tabindex="0"
+          @keydown.enter.prevent="handleCardClick" @keydown.space.prevent="handleCardClick">
           {{ torrent.name }}
         </div>
 
@@ -50,7 +57,7 @@
 
           <!-- 核心状态 (始终靠在最右侧) -->
           <span class="status-pill" :class="statusClass">
-            <FluentIcon :name="statusIcon" class="pill-icon" />
+            <TorrentStatusIcon :torrent="torrent" />
             <span class="pill-text">{{ statusText }}</span>
           </span>
         </div>
@@ -74,9 +81,9 @@
             <span class="metric-pct" :class="{ 'text-warning': isChecking }">
               {{ progressPercent.toFixed(1) }}%
             </span>
-            <span class="metric-divider">·</span>
+            <span v-if="torrent.totalSize > 0" class="metric-divider">·</span>
             <span class="metric-size" v-if="torrent.totalSize > 0">
-              {{ formatBytes(torrent.totalSize * torrent.percentDone) }} / {{ formatBytes(torrent.totalSize) }}
+              <span class="done-size">{{ formatBytes(torrent.totalSize * torrent.percentDone) }} / </span>{{ formatBytes(torrent.totalSize) }}
             </span>
             <div class="metric-speeds">
               <span class="speed-item speed-down" :class="{ inactive: torrent.rateDownload === 0 }">
@@ -158,7 +165,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import TorrentStatusIcon from './TorrentStatusIcon.vue';
+import { computed, onUnmounted } from 'vue';
 import { Torrent, TorrentStatus, Priority } from '../../api/types';
 import {
   state,
@@ -224,27 +232,6 @@ const statusText = computed(() => {
   return isTorrentForced(props.torrent.id) ? `${base} [${t('status.forcedTag')}]` : base;
 });
 
-const statusIcon = computed(() => {
-  if (props.torrent.error !== 0) return 'error_outline';
-  if (isTorrentForced(props.torrent.id)) return 'bolt';
-  switch (props.torrent.status) {
-    case TorrentStatus.DOWNLOAD:
-      return 'arrow_downward';
-    case TorrentStatus.SEED:
-      return 'arrow_upward';
-    case TorrentStatus.CHECK:
-    case TorrentStatus.CHECK_WAIT:
-      return 'hourglass_top';
-    case TorrentStatus.DOWNLOAD_WAIT:
-    case TorrentStatus.SEED_WAIT:
-      return 'low_priority';
-    case TorrentStatus.STOPPED:
-      return props.torrent.percentDone >= 1 ? 'check_circle' : 'pause_circle';
-    default:
-      return 'help_outline';
-  }
-});
-
 const statusClass = computed(() => {
   if (props.torrent.error !== 0) return 'pill-error';
   if (isTorrentForced(props.torrent.id)) return 'pill-forced';
@@ -273,7 +260,49 @@ const progressBarClass = computed(() => {
   return 'fill-primary';
 });
 
-function handleCardClick() {
+let pressTimer: number | undefined;
+let startX = 0;
+let startY = 0;
+let longPressed = false;
+
+function cancelPress() {
+  window.clearTimeout(pressTimer);
+  pressTimer = undefined;
+}
+onUnmounted(cancelPress);
+
+function beginPress(event: PointerEvent) {
+  cancelPress();
+  longPressed = false;
+  if (window.innerWidth >= 768 || !event.isPrimary || event.button !== 0 ||
+      (event.target as Element).closest('label, button')) return;
+  startX = event.clientX;
+  startY = event.clientY;
+  pressTimer = window.setTimeout(() => {
+    longPressed = true;
+    toggleSelect();
+  }, 450);
+}
+
+function movePress(event: PointerEvent) {
+  if (pressTimer !== undefined && Math.hypot(event.clientX - startX, event.clientY - startY) > 10) {
+    cancelPress();
+  }
+}
+
+function onContextMenu(event: MouseEvent) {
+  if (pressTimer !== undefined || longPressed) event.preventDefault();
+}
+
+function handleCardClick(event: MouseEvent | KeyboardEvent) {
+  if (longPressed && event instanceof MouseEvent && event.detail > 0) {
+    longPressed = false;
+    return;
+  }
+  if (window.innerWidth < 768 && !state.selectedIds.length) {
+    openDetail();
+    return;
+  }
   if (state.selectedIds.length > 0) {
     selectTorrent(props.torrent.id, true);
   } else {
@@ -287,12 +316,12 @@ function toggleSelect() {
 
 function openDetail() {
   state.selectedId = props.torrent.id;
-  if (!state.selectedIds.includes(props.torrent.id)) {
+  if (window.innerWidth >= 768 && !state.selectedIds.includes(props.torrent.id)) {
     state.selectedIds = [props.torrent.id];
   }
   state.detailOpen = true;
   rpc.getTorrentDetail(props.torrent.id).then((detail) => {
-    if (detail) {
+    if (detail && state.detailOpen && state.selectedId === props.torrent.id) {
       state.activeTorrentDetail = { ...props.torrent, ...detail };
     }
   });
@@ -520,6 +549,7 @@ function removeTorrent() {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 
 .metric-pct {
   font-size: 12.5px;
@@ -749,5 +779,72 @@ function removeTorrent() {
   .metric-peers {
     display: none;
   }
+}
+
+@media (max-width: 767px) {
+  .fluent-torrent-card {
+    border: 0;
+    border-bottom: 1px solid var(--fluent-border-subtle);
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-touch-callout: none;
+  }
+  .fluent-torrent-card.selected {
+    background: rgba(0, 120, 212, 0.10);
+    box-shadow: inset 3px 0 var(--fluent-accent);
+  }
+  .card-inner {
+    padding: 8px 14px 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .card-header, .metrics-block, .metric-row, .metric-group-left { display: contents; }
+  .checkbox-wrapper {
+    grid-area: 1 / 1;
+    width: 42px;
+    height: 44px;
+    margin-left: -12px;
+    justify-content: center;
+  }
+  .torrent-name {
+    grid-area: 1 / 1 / 2 / -1;
+    margin-left: 32px;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .progress-container { grid-area: 2 / 1 / 3 / -1; margin: 0 0 2px; }
+  .fluent-progress-track { border: 0; height: 3px; }
+  .fill-success { background: var(--md-success); }
+  [data-theme="dark"] .fill-success { background: #6acb92; }
+  .header-pills {
+    grid-area: 3 / 1;
+    margin-left: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 2px 6px;
+  }
+  .status-pill { order: -1; padding: 0; background: transparent; }
+  .status-pill:not(.pill-error), .speed-item { color: var(--md-text-secondary); }
+  .card-action-bar, .metric-divider, .done-size { display: none; }
+  .metric-pct { grid-area: 3 / 3; text-align: right; }
+  .metric-size { grid-area: 3 / 2; text-align: right; }
+  .metric-speeds { grid-area: 4 / 1; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; }
+  .metric-group-right {
+    grid-area: 4 / 2 / 5 / -1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 42vw;
+    gap: 2px 8px;
+    font-size: 12px;
+  }
+  .error-notice { grid-column: 1 / -1; margin: 0; }
+  .error-text { white-space: normal; overflow-wrap: anywhere; }
 }
 </style>

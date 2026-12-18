@@ -7,7 +7,7 @@
           <FluentIcon name="edit" class="title-icon text-accent" />
           <span>{{ state.promptDialog.title }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" @click="closePrompt">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="closePrompt">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -67,7 +67,7 @@
           />
           <span>{{ state.confirmDialog.title }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" @click="closeConfirm">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="closeConfirm">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -102,7 +102,7 @@
           <FluentIcon name="folder_open" class="title-icon text-accent" />
           <span>{{ t('dialog.setLocationTitle') }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" @click="closeLocation">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="closeLocation">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -140,7 +140,7 @@
           <FluentIcon name="edit" class="title-icon text-accent" />
           <span>{{ t('dialog.renameTitle') }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" @click="closeRename">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="closeRename">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -175,7 +175,7 @@
           <FluentIcon name="delete" class="title-icon text-danger" />
           <span>{{ t('dialog.confirmDeleteTitle') }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" @click="state.confirmRemoveDialogOpen = false">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="state.confirmRemoveDialogOpen = false">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -207,7 +207,7 @@
           <FluentIcon name="insights" class="title-icon text-accent" />
           <span>{{ t('dialog.statsTitle') }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" @click="state.statsDialogOpen = false">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="state.statsDialogOpen = false">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -280,7 +280,7 @@
           <FluentIcon name="info" class="title-icon text-accent" />
           <span>{{ t('dialog.aboutTitle') }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" @click="state.aboutDialogOpen = false">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="state.aboutDialogOpen = false">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -624,9 +624,11 @@ function formatDuration(sec = 0): string {
   animation: modalIn 0.16s cubic-bezier(0.1, 0.9, 0.2, 1);
 }
 
-.action-modal.combobox-modal,
-.action-modal.combobox-modal .dialog-body {
-  overflow: visible !important;
+@media (min-width: 768px) {
+  .action-modal.combobox-modal,
+  .action-modal.combobox-modal .dialog-body {
+    overflow: visible;
+  }
 }
 
 @keyframes modalIn {

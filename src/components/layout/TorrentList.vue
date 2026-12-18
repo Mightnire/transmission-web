@@ -177,4 +177,8 @@ const selectedCount = computed(() => state.selectedIds.length);
     display: none !important;
   }
 }
+@media (max-width: 767px) {
+  .mobile-cards-view { padding: 0 0 env(safe-area-inset-bottom); }
+  .cards-wrapper { gap: 0; }
+}
 </style>

@@ -13,12 +13,9 @@
     :class="{ 'mobile-open': state.sidebarOpen, 'is-collapsed': state.sidebarCollapsed, 'is-resizing': isResizing, 'compact-density': state.compactDensity }"
     :style="sidebarStyle"
   >
-    <!-- 移动端专属侧边栏头部 (带品牌与关闭按钮) -->
     <div class="mobile-drawer-header mobile-only">
-      <div class="drawer-brand">
-        <FluentIcon name="cloud_download" class="brand-icon" />
-        <span class="brand-title">Transmission</span>
-      </div>
+      <input type="search" v-model="groupSearch" :placeholder="t('sidebar.searchGroups')"
+        :aria-label="t('sidebar.searchGroups')" />
       <button class="drawer-close-btn" @click="state.sidebarOpen = false" :title="t('common.close')">
         <FluentIcon name="close" />
       </button>
@@ -30,7 +27,7 @@
       @scroll="onSidebarScroll"
     >
       <!-- 状态筛选组 (Fluent Navigation Items) -->
-      <div class="nav-section">
+      <div v-if="!groupQuery" class="nav-section">
         <div class="section-header-flex clickable" @click="filterCollapsed = !filterCollapsed">
           <span class="section-label">{{ t('sidebar.filters') }}</span>
           <button class="section-collapse-btn" @click.stop="filterCollapsed = !filterCollapsed">
@@ -158,11 +155,13 @@
         </div>
       </div>
 
+      <p class="group-empty" v-if="groupQuery && !hasGroupMatches">{{ t('sidebar.noGroups') }}</p>
+
       <!-- 标签分组 (按标签多级层级树) -->
       <template v-if="state.uiPreferences.showTagGroup && tagGroups.length > 0">
         <div class="fluent-divider"></div>
         <div class="nav-section">
-          <div class="section-header-flex clickable" @click="tagCollapsed = !tagCollapsed">
+          <div class="section-header-flex" :class="{ clickable: !groupQuery }" @click="!groupQuery && (tagCollapsed = !tagCollapsed)">
             <span class="section-label">{{ t('sidebar.tags') }}</span>
             <div class="header-actions">
               <button
@@ -173,13 +172,13 @@
               >
                 <FluentIcon name="close" />
               </button>
-              <button class="section-collapse-btn" @click.stop="tagCollapsed = !tagCollapsed">
+              <button v-if="!groupQuery" class="section-collapse-btn" @click.stop="tagCollapsed = !tagCollapsed">
                 <FluentIcon :name="tagCollapsed ? 'chevron_right' : 'expand_more'" />
               </button>
             </div>
           </div>
 
-          <div class="nav-items-group" v-show="!tagCollapsed">
+          <div class="nav-items-group" v-show="groupQuery || !tagCollapsed">
             <div
               class="fluent-nav-item"
               v-for="tg in tagGroups"
@@ -202,7 +201,7 @@
       <template v-if="state.uiPreferences.showFolderGroup && folderGroups.length > 0">
         <div class="fluent-divider"></div>
         <div class="nav-section">
-          <div class="section-header-flex clickable" @click="folderCollapsed = !folderCollapsed">
+          <div class="section-header-flex" :class="{ clickable: !groupQuery }" @click="!groupQuery && (folderCollapsed = !folderCollapsed)">
             <span class="section-label">{{ t('sidebar.folders') }}</span>
             <div class="header-actions">
               <button
@@ -213,13 +212,13 @@
               >
                 <FluentIcon name="close" />
               </button>
-              <button class="section-collapse-btn" @click.stop="folderCollapsed = !folderCollapsed">
+              <button v-if="!groupQuery" class="section-collapse-btn" @click.stop="folderCollapsed = !folderCollapsed">
                 <FluentIcon :name="folderCollapsed ? 'chevron_right' : 'expand_more'" />
               </button>
             </div>
           </div>
 
-          <div class="nav-items-group" v-show="!folderCollapsed">
+          <div class="nav-items-group" v-show="groupQuery || !folderCollapsed">
             <div
               class="fluent-nav-item"
               v-for="fg in folderGroups"
@@ -242,7 +241,7 @@
       <template v-if="state.uiPreferences.showTrackerGroup && trackerGroups.length > 0">
         <div class="fluent-divider"></div>
         <div class="nav-section">
-          <div class="section-header-flex clickable" @click="trackerCollapsed = !trackerCollapsed">
+          <div class="section-header-flex" :class="{ clickable: !groupQuery }" @click="!groupQuery && (trackerCollapsed = !trackerCollapsed)">
             <span class="section-label">{{ t('sidebar.trackers') }}</span>
             <div class="header-actions">
               <button
@@ -253,13 +252,13 @@
               >
                 <FluentIcon name="close" />
               </button>
-              <button class="section-collapse-btn" @click.stop="trackerCollapsed = !trackerCollapsed">
+              <button v-if="!groupQuery" class="section-collapse-btn" @click.stop="trackerCollapsed = !trackerCollapsed">
                 <FluentIcon :name="trackerCollapsed ? 'chevron_right' : 'expand_more'" />
               </button>
             </div>
           </div>
 
-          <div class="nav-items-group" v-show="!trackerCollapsed">
+          <div class="nav-items-group" v-show="groupQuery || !trackerCollapsed">
             <div
               class="fluent-nav-item"
               v-for="tr in trackerGroups"
@@ -429,7 +428,7 @@ const untaggedCount = computed(() => {
   return state.torrents.filter((t) => !t.labels || t.labels.length === 0).length;
 });
 
-const tagGroups = computed(() => {
+const allTags = computed(() => {
   const map: Record<string, number> = {};
   for (const item of state.torrents) {
     if (item.labels && item.labels.length > 0) {
@@ -478,7 +477,7 @@ function onTagContextMenu(tag: string) {
   });
 }
 
-const folderGroups = computed(() => {
+const allFolders = computed(() => {
   const map: Record<string, number> = {};
   for (const item of state.torrents) {
     const dir = normalizeDirectoryPath(item.downloadDir);
@@ -510,7 +509,7 @@ function onFolderContextMenu(path: string) {
   });
 }
 
-const trackerGroups = computed(() => {
+const allTrackers = computed(() => {
   const map: Record<string, number> = {};
   for (const item of state.torrents) {
     if (item.trackers && item.trackers.length > 0) {
@@ -529,6 +528,21 @@ const trackerGroups = computed(() => {
     }
   }
   return Object.entries(map).map(([host, count]) => ({ host, count }));
+});
+
+const groupSearch = ref('');
+const groupQuery = computed(() => groupSearch.value.trim().toLowerCase());
+const matchesGroup = (label: string) => label.toLowerCase().includes(groupQuery.value);
+const tagGroups = computed(() => groupQuery.value ? allTags.value.filter(t => matchesGroup(t.label)) : allTags.value);
+const folderGroups = computed(() => groupQuery.value
+  ? allFolders.value.filter(f => matchesGroup(f.display) || matchesGroup(f.path)) : allFolders.value);
+const trackerGroups = computed(() => groupQuery.value ? allTrackers.value.filter(t => matchesGroup(t.host)) : allTrackers.value);
+const hasGroupMatches = computed(() =>
+  (state.uiPreferences.showTagGroup && tagGroups.value.length) ||
+  (state.uiPreferences.showFolderGroup && folderGroups.value.length) ||
+  (state.uiPreferences.showTrackerGroup && trackerGroups.value.length));
+watch(() => state.sidebarOpen, open => {
+  if (!open) groupSearch.value = '';
 });
 
 function setStatusFilter(status: any) {
@@ -999,22 +1013,17 @@ function clearGroupFilter() {
   background-color: var(--fluent-bg-canvas);
 }
 
-.drawer-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.drawer-brand .brand-icon {
-  font-size: 20px;
-  color: var(--fluent-accent);
-}
-
-.drawer-brand .brand-title {
-  font-size: 14px;
-  font-weight: 600;
+.mobile-drawer-header input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  background: var(--fluent-bg-subtle);
   color: var(--md-text-primary);
+  font-size: 16px;
 }
+.group-empty { padding: 12px; color: var(--md-text-secondary); }
 
 .drawer-close-btn {
   width: 32px;
@@ -1093,10 +1102,23 @@ function clearGroupFilter() {
 
   .mobile-drawer-header {
     display: flex;
+    height: auto;
+    flex-shrink: 0;
+    padding: calc(8px + env(safe-area-inset-top)) 6px 8px 12px;
+    gap: 6px;
   }
 
-  .fluent-nav-item {
-    height: 38px;
+  .fluent-navigation-pane, .fluent-navigation-pane.is-collapsed {
+    width: min(360px, 90vw) !important;
+  }
+  .sidebar-resize-handle { display: none; }
+  .drawer-close-btn { width: 44px; height: 44px; }
+  .group-empty + .fluent-divider, .nav-pane-inner > .fluent-divider:first-child { display: none; }
+  .nav-pane-inner { overscroll-behavior: contain; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .section-header-flex { min-height: 40px; }
+  .fluent-navigation-pane .fluent-nav-item {
+    min-height: 44px;
+    font-size: 14px;
     padding: 0 12px;
   }
 }
