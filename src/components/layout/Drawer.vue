@@ -805,9 +805,9 @@ function clearGroupFilter() {
   flex-shrink: 0;
 }
 
-.fluent-nav-item.active .nav-icon {
+/* .fluent-nav-item.active .nav-icon {
   color: var(--fluent-accent);
-}
+} */
 
 .nav-label {
   flex: 1;

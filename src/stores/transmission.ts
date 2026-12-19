@@ -2,7 +2,7 @@ import { reactive, ref, computed } from 'vue';
 import { Torrent, TorrentStatus, SessionInfo, SessionStats, SeedRatioMode, SeedIdleMode } from '../api/types';
 import { rpc } from '../api/rpc';
 import { t } from '../locales';
-import { createDefaultColumns, loadSavedColumns, saveColumnsToStorage, type TableColumnConfig } from '../core/columns';
+import { createDefaultColumns, loadSavedColumnLayout, saveColumnLayout, type ColumnLayout } from '../core/columns';
 import { describeRpcOrNetworkError } from '../core/errors';
 export type { TableColumnConfig } from '../core/columns';
 export { formatBytes, formatSpeed, formatETA, getStatusText } from '../core/format';
@@ -315,7 +315,8 @@ export const state = reactive<{
   sidebarOpen: boolean;
   sidebarCollapsed: boolean;
   ribbonTab: 'tasks' | 'transfer' | 'tools' | 'view' | 'torrentProps';
-  columns: TableColumnConfig[];
+  columns: ColumnLayout['columns'];
+  fixedSystemColumnWidths: ColumnLayout['fixedSystemColumnWidths'];
   uiPreferences: UIPreferences;
   columnsDialogOpen: boolean;
   selectedTag: string | null;
@@ -365,7 +366,7 @@ export const state = reactive<{
   sidebarOpen: false,
   sidebarCollapsed: localStorage.getItem('sidebar_collapsed') === 'true',
   ribbonTab: 'tasks',
-  columns: loadSavedColumns(),
+  ...loadSavedColumnLayout(),
   uiPreferences: loadSavedUIPreferences(),
   columnsDialogOpen: false,
   selectedTag: null,
@@ -459,11 +460,12 @@ if (typeof window !== 'undefined') {
 }
 
 export function saveColumns() {
-  saveColumnsToStorage(state.columns);
+  saveColumnLayout({ columns: state.columns, fixedSystemColumnWidths: state.fixedSystemColumnWidths });
 }
 
 export function resetColumns() {
   state.columns = createDefaultColumns();
+  state.fixedSystemColumnWidths = null;
   saveColumns();
 }
 

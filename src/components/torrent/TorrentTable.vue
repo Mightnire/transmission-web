@@ -1,6 +1,12 @@
 <template>
   <div class="fluent-table-workspace" @contextmenu.prevent>
-    <table class="fluent-desktop-table" ref="tableRef">
+    <table ref="tableRef" class="fluent-desktop-table" :class="{ 'auto-width': !state.fixedSystemColumnWidths }"
+      :style="{ width: tableWidth }">
+      <colgroup>
+        <col :style="{ width: `${systemColumnWidths.selection}px` }" />
+        <col v-if="shouldShowDynamicQueueCol" :style="{ width: `${systemColumnWidths.dynamicQueue}px` }" />
+        <col v-for="col in visibleColumns" :key="col.id" :style="{ width: `${col.width}px` }" />
+      </colgroup>
       <thead @contextmenu.prevent.stop="openHeaderContextMenu($event)">
         <tr>
           <th class="col-check" @click.stop="toggleSelectAll">
@@ -19,7 +25,7 @@
             'col-dragging': draggingColumnId === col.id,
             'col-drop-before': dropBeforeId === col.id,
             'col-drop-after': dropAfterLast && index === visibleColumns.length - 1,
-          }]" :style="{ width: `${col.width}px` }" :data-col-id="col.id" draggable="true"
+          }]" :data-col-id="col.id" draggable="true"
             @dragstart="onColumnDragStart($event, col.id)" @drag="onColumnDragMove"
             @dragover.prevent="onColumnDragOver($event, col.id)" @drop.prevent="onColumnDrop($event, col.id)"
             @dragend="onColumnDragEnd" @click="columnSort(col.id)">
@@ -319,24 +325,7 @@
       <div class="fluent-dropdown-menu header-col-menu" v-if="headerMenu.open"
         :style="{ position: 'fixed', top: `${headerMenu.y}px`, left: `${headerMenu.x}px`, zIndex: 9999 }" @click.stop>
         <div class="cols-menu-header">{{ t('ribbon.colsMenuTitle') }}</div>
-        <div class="cols-menu-list">
-          <div class="cols-menu-item" v-for="(col, index) in state.columns" :key="col.id">
-            <label class="cols-menu-label">
-              <input type="checkbox" v-model="col.visible" @change="saveColumns" />
-              <span>{{ t(col.labelKey) }}</span>
-            </label>
-            <div class="cols-order-buttons">
-              <button class="cols-order-btn" :disabled="index === 0" @click.stop="moveColumn(index, -1)"
-                :title="t('ribbon.moveColumnUp')">
-                <FluentIcon name="arrow_upward" />
-              </button>
-              <button class="cols-order-btn" :disabled="index === state.columns.length - 1"
-                @click.stop="moveColumn(index, 1)" :title="t('ribbon.moveColumnDown')">
-                <FluentIcon name="arrow_downward" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <ColumnSettings />
         <div class="menu-divider"></div>
         <div class="menu-item" @click="handleResetColumns">
           <FluentIcon name="restart_alt" />
@@ -349,6 +338,7 @@
 
 <script setup lang="ts">
 import TorrentStatusIcon from './TorrentStatusIcon.vue';
+import ColumnSettings from '../common/ColumnSettings.vue';
 import { ref, computed, reactive, onMounted, onUnmounted, nextTick } from 'vue';
 import {
   state,
@@ -384,6 +374,7 @@ import { Torrent, TorrentStatus, Priority } from '../../api/types';
 import { t } from '../../locales';
 import { rpc } from '../../api/rpc';
 import { formatTorrentError } from '../../core/errors';
+import { DEFAULT_SYSTEM_COLUMN_WIDTHS } from '../../core/columns';
 
 const headerMenu = reactive({
   open: false,
@@ -446,6 +437,14 @@ const COLUMN_CLASS_MAP: Record<string, string> = {
 };
 
 const visibleColumns = computed(() => state.columns.filter((column) => column.visible));
+const tableRef = ref<HTMLTableElement | null>(null);
+const systemColumnWidths = computed(() => state.fixedSystemColumnWidths ?? DEFAULT_SYSTEM_COLUMN_WIDTHS);
+const tableWidth = computed(() => {
+  if (!state.fixedSystemColumnWidths) return undefined;
+  const { selection, dynamicQueue } = state.fixedSystemColumnWidths;
+  const systemWidth = selection + (shouldShowDynamicQueueCol.value ? dynamicQueue : 0);
+  return `${visibleColumns.value.reduce((width, column) => width + column.width, systemWidth)}px`;
+});
 
 const COLUMN_SORT_KEYS: Record<string, string> = {
   status: 'status', statustext: 'status', queuePosition: 'queuePosition',
@@ -475,7 +474,6 @@ function sortKey(id: string): string | undefined {
   return COLUMN_SORT_KEYS[id];
 }
 
-const tableRef = ref<HTMLTableElement | null>(null);
 let suppressHeaderClick = false;
 
 function reorderColumn(fromId: string, targetId: string) {
@@ -586,15 +584,6 @@ function onColumnDragEnd() {
   dragGhost.value = null;
 }
 
-function moveColumn(index: number, delta: number) {
-  const target = index + delta;
-  if (target < 0 || target >= state.columns.length) return;
-  const next = [...state.columns];
-  [next[index], next[target]] = [next[target], next[index]];
-  state.columns = next;
-  saveColumns();
-}
-
 function isColVisible(id: string): boolean {
   const col = state.columns.find((c) => c.id === id);
   return col ? col.visible : true;
@@ -608,6 +597,7 @@ function getColWidth(id: string): number {
 let resizingColId: string | null = null;
 let startX = 0;
 let startWidth = 0;
+let didResize = false;
 
 function startResize(colId: string, e: MouseEvent) {
   e.preventDefault();
@@ -615,8 +605,9 @@ function startResize(colId: string, e: MouseEvent) {
   suppressHeaderClick = true;
   resizingColId = colId;
   startX = e.clientX;
-  const col = state.columns.find((c) => c.id === colId);
-  startWidth = col ? col.width : 100;
+  const header = (e.currentTarget as HTMLElement).closest('th')!;
+  startWidth = header.getBoundingClientRect().width;
+  didResize = false;
 
   window.addEventListener('mousemove', onResizing);
   window.addEventListener('mouseup', stopResize);
@@ -628,16 +619,32 @@ function onResizing(e: MouseEvent) {
   if (!resizingColId) return;
   const delta = e.clientX - startX;
   const col = state.columns.find((c) => c.id === resizingColId);
-  if (col) {
-    col.width = Math.max(col.minWidth || 35, startWidth + delta);
+  if (!col) return;
+  const width = Math.max(col.minWidth, startWidth + delta);
+  if (!didResize && (delta === 0 || width === startWidth)) return;
+
+  if (!state.fixedSystemColumnWidths) {
+    // 首次调整时保留自动布局实际分配给其它列的宽度。
+    const headers = tableRef.value?.tHead?.rows[0]?.cells;
+    if (!headers) return;
+    const hasQueue = shouldShowDynamicQueueCol.value;
+    const firstConfigurableIndex = hasQueue ? 2 : 1;
+    visibleColumns.value.forEach((column, index) => {
+      column.width = headers[firstConfigurableIndex + index].getBoundingClientRect().width;
+    });
+    state.fixedSystemColumnWidths = {
+      selection: headers[0].getBoundingClientRect().width,
+      dynamicQueue: hasQueue ? headers[1].getBoundingClientRect().width : DEFAULT_SYSTEM_COLUMN_WIDTHS.dynamicQueue,
+    };
   }
+  col.width = width;
+  didResize = true;
 }
 
 function stopResize() {
-  if (resizingColId) {
-    saveColumns();
-    resizingColId = null;
-  }
+  if (didResize) saveColumns();
+  resizingColId = null;
+  didResize = false;
   window.removeEventListener('mousemove', onResizing);
   window.removeEventListener('mouseup', stopResize);
   document.body.style.cursor = '';
@@ -873,6 +880,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('click', closeContextMenu);
+  if (resizingColId) stopResize();
 });
 
 // 队列与排队判断
@@ -972,13 +980,16 @@ function getStatusBadgeClass(item: Torrent): string {
 }
 
 .fluent-desktop-table {
-  width: 100%;
-  min-width: 900px;
   border-collapse: collapse;
   font-size: 12px;
   text-align: left;
   white-space: nowrap;
   table-layout: fixed;
+}
+
+.fluent-desktop-table.auto-width {
+  width: 100%;
+  min-width: 900px;
 }
 
 /* Fluent 2 表头 */
@@ -1049,77 +1060,6 @@ function getStatusBadgeClass(item: Torrent): string {
   margin-bottom: 4px;
 }
 
-.cols-menu-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.cols-menu-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 6px;
-  font-size: 11px;
-  border-radius: var(--fluent-radius);
-  transition: background-color 0.12s;
-}
-
-.cols-menu-label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  cursor: pointer;
-  padding: 2px 0;
-}
-
-.cols-order-buttons {
-  display: inline-flex;
-  gap: 1px;
-  opacity: 0.45;
-}
-
-.cols-menu-item:hover .cols-order-buttons {
-  opacity: 1;
-}
-
-.cols-order-btn {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid var(--fluent-border-subtle);
-  border-radius: 3px;
-  background: var(--fluent-bg-canvas);
-  color: var(--md-text-secondary);
-  font-size: 9px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.cols-order-btn .fluent-icon {
-  font-size: 14px;
-}
-
-.cols-order-btn:hover:not(:disabled) {
-  border-color: var(--fluent-accent);
-  color: var(--fluent-accent);
-}
-
-.cols-order-btn:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-
-.cols-menu-item:hover {
-  background-color: var(--fluent-bg-hover);
-}
-
-.cols-menu-item input[type="checkbox"] {
-  cursor: pointer;
-}
-
 .sort-indicator {
   font-size: 9px;
   margin-left: 2px;
@@ -1156,11 +1096,7 @@ function getStatusBadgeClass(item: Torrent): string {
   text-overflow: ellipsis;
 }
 
-/* 列宽分配与样式 */
 .col-check {
-  width: 32px;
-  min-width: 32px;
-  max-width: 32px;
   text-align: center;
   padding: 0 4px !important;
   cursor: pointer;
@@ -1172,7 +1108,6 @@ function getStatusBadgeClass(item: Torrent): string {
 }
 
 .col-queue {
-  width: 44px;
   text-align: center;
 }
 

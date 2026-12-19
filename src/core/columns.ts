@@ -10,6 +10,13 @@ export interface TableColumnConfig {
   minWidth: number;
 }
 
+export interface ColumnLayout {
+  columns: TableColumnConfig[];
+  fixedSystemColumnWidths: { selection: number; dynamicQueue: number } | null;
+}
+
+export const DEFAULT_SYSTEM_COLUMN_WIDTHS = { selection: 32, dynamicQueue: 44 };
+
 export const DEFAULT_COLUMNS: TableColumnConfig[] = [
   { id: 'status', labelKey: 'common.status', visible: true, width: 38, minWidth: 30 },
   { id: 'queuePosition', labelKey: 'common.queue', visible: false, width: 44, minWidth: 36 },
@@ -58,45 +65,49 @@ export function createDefaultColumns(): TableColumnConfig[] {
   return DEFAULT_COLUMNS.map((column) => ({ ...column }));
 }
 
-export function loadSavedColumns(): TableColumnConfig[] {
+export function loadSavedColumnLayout(): ColumnLayout {
   try {
     const raw = localStorage.getItem(COLUMNS_STORAGE_KEY);
     if (raw) {
-      const parsed: TableColumnConfig[] = JSON.parse(raw);
+      const parsed: ColumnLayout | TableColumnConfig[] = JSON.parse(raw);
+      const savedColumns = Array.isArray(parsed) ? parsed : parsed.columns;
       const savedVersion = localStorage.getItem(COLUMNS_VERSION_KEY);
 
       const resetWidths = savedVersion !== COLUMNS_LAYOUT_VERSION;
       const merged: TableColumnConfig[] = [];
       const seen = new Set<string>();
+      let hasCustomWidths = false;
 
       // 保留用户保存的列顺序；新版本新增的列追加到末尾。
-      for (const saved of parsed) {
+      for (const saved of savedColumns) {
         const def = DEFAULT_COLUMNS.find((column) => column.id === saved.id);
         if (!def || seen.has(def.id)) continue;
         seen.add(def.id);
-        merged.push({
-          ...def,
-          visible: saved.visible,
-          ...(resetWidths ? {} : { width: saved.width }),
-        });
+        const width = !resetWidths && Number.isFinite(saved.width) && saved.width > 0 ? saved.width : def.width;
+        hasCustomWidths ||= width !== def.width;
+        merged.push({ ...def, visible: saved.visible, width });
       }
       for (const def of DEFAULT_COLUMNS) {
         if (!seen.has(def.id)) merged.push({ ...def });
       }
 
-      if (resetWidths) {
-        localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(merged));
+      const fixedSystemColumnWidths = resetWidths ? null : Array.isArray(parsed)
+        ? (hasCustomWidths ? DEFAULT_SYSTEM_COLUMN_WIDTHS : null)
+        : parsed.fixedSystemColumnWidths;
+      const layout = { columns: merged, fixedSystemColumnWidths };
+      if (resetWidths || Array.isArray(parsed)) {
+        saveColumnLayout(layout);
         localStorage.setItem(COLUMNS_VERSION_KEY, COLUMNS_LAYOUT_VERSION);
       }
-      return merged;
+      return layout;
     }
   } catch (e) {
     console.warn('Failed to parse saved columns:', e);
   }
   localStorage.setItem(COLUMNS_VERSION_KEY, COLUMNS_LAYOUT_VERSION);
-  return createDefaultColumns();
+  return { columns: createDefaultColumns(), fixedSystemColumnWidths: null };
 }
 
-export function saveColumnsToStorage(columns: TableColumnConfig[]): void {
-  localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(columns));
+export function saveColumnLayout(layout: ColumnLayout): void {
+  localStorage.setItem(COLUMNS_STORAGE_KEY, JSON.stringify(layout));
 }

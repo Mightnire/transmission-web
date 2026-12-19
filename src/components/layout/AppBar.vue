@@ -796,6 +796,18 @@
           </button>
         </div>
       </div>
+      <div class="mobile-sheet-backdrop mobile-only" v-if="state.columnsDialogOpen" @click="state.columnsDialogOpen = false"></div>
+      <div class="mobile-sheet mobile-only mobile-columns-sheet" v-if="state.columnsDialogOpen" @click.stop
+        role="dialog" aria-modal="true" aria-labelledby="mobile-columns-title"
+        @keydown.esc.stop="state.columnsDialogOpen = false">
+        <div class="mobile-sheet-header" @touchstart="sheetStartY = $event.touches[0].clientY" @touchend="dismissSheet"
+          @touchcancel="sheetStartY = null">
+          <div class="mobile-sheet-handle"></div>
+          <div id="mobile-columns-title" class="mobile-sheet-title">{{ t('ribbon.customizeCols') }}</div>
+        </div>
+        <ColumnSettings mobile />
+        <button class="mobile-sheet-action mobile-columns-close" @click="state.columnsDialogOpen = false">{{ t('common.close') }}</button>
+      </div>
     </Teleport>
 
     <!-- 全局 Teleport 浮层下拉菜单：彻底逃离 Ribbon 裁剪与 z-index 层叠 -->
@@ -855,24 +867,7 @@
       <div class="fluent-dropdown-menu teleported columns-dropdown-menu" v-if="menus.columns"
         :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }" @click.stop>
         <div class="cols-menu-header">{{ t('ribbon.colsMenuTitle') }}</div>
-        <div class="cols-menu-list">
-          <div class="cols-menu-item" v-for="(col, index) in state.columns" :key="col.id">
-            <label class="cols-menu-label">
-              <input type="checkbox" v-model="col.visible" @change="saveColumns" />
-              <span>{{ t(col.labelKey) }}</span>
-            </label>
-            <div class="cols-order-buttons">
-              <button class="cols-order-btn" :disabled="index === 0" @click.stop="moveColumn(index, -1)"
-                :title="t('ribbon.moveColumnUp')">
-                <FluentIcon name="arrow_upward" />
-              </button>
-              <button class="cols-order-btn" :disabled="index === state.columns.length - 1"
-                @click.stop="moveColumn(index, 1)" :title="t('ribbon.moveColumnDown')">
-                <FluentIcon name="arrow_downward" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <ColumnSettings />
       </div>
     </Teleport>
   </header>
@@ -880,6 +875,7 @@
 
 <script setup lang="ts">
 import { ref, computed, reactive, onMounted, onUnmounted, watch, nextTick } from 'vue';
+import ColumnSettings from '../common/ColumnSettings.vue';
 import {
   state,
   isAllSelected,
@@ -931,6 +927,7 @@ let sheetStartY: number | null = null;
 function dismissSheet(event: TouchEvent) {
   if (sheetStartY !== null && event.changedTouches[0].clientY - sheetStartY > 48) {
     mobileMenuOpen.value = false;
+    state.columnsDialogOpen = false;
   }
   sheetStartY = null;
 }
@@ -951,8 +948,9 @@ const isBrandBreathing = ref(false);
 let mobileMediaQuery: MediaQueryList | null = null;
 
 function handleMobileSheetBreakpoint(e: MediaQueryListEvent | MediaQueryList) {
-  if (!e.matches && mobileMenuOpen.value) {
+  if (!e.matches) {
     mobileMenuOpen.value = false;
+    state.columnsDialogOpen = false;
   }
 }
 
@@ -1108,15 +1106,6 @@ function toggleMenu(type: 'start' | 'stop' | 'delete' | 'lang' | 'columns', even
     }
   }
   menus[type] = !current;
-}
-
-function moveColumn(index: number, delta: number) {
-  const target = index + delta;
-  if (target < 0 || target >= state.columns.length) return;
-  const next = [...state.columns];
-  [next[index], next[target]] = [next[target], next[index]];
-  state.columns = next;
-  saveColumns();
 }
 
 function handleResetColumns() {
@@ -1319,6 +1308,10 @@ function handleKeyDown(e: KeyboardEvent) {
   const isInput = targetTag === 'input' || targetTag === 'textarea';
 
   if (e.key === 'Escape') {
+    if (state.columnsDialogOpen) {
+      state.columnsDialogOpen = false;
+      return;
+    }
     if (mobileMenuOpen.value) {
       mobileMenuOpen.value = false;
       return;
@@ -2474,7 +2467,7 @@ function toggleTheme() {
   border-radius: 16px 16px 0 0;
   background: var(--fluent-bg-canvas);
   box-shadow: 0 -6px 28px rgba(0, 0, 0, 0.28);
-  animation: mobileSheetUp 0.2s ease-out;
+  animation: mobileSheetUp 0.25s cubic-bezier(0.1, 0.9, 0.2, 1);
 }
 
 .mobile-sheet-header {
@@ -2483,6 +2476,7 @@ function toggleTheme() {
   padding: 10px 0;
   background: var(--fluent-bg-canvas);
   touch-action: none;
+  border-bottom: 1px solid var(--fluent-border-subtle);
 }
 
 .mobile-sheet-handle {
@@ -2505,9 +2499,16 @@ function toggleTheme() {
   gap: 2px;
 }
 
+.mobile-columns-sheet { display: flex; flex-direction: column; overflow: hidden; }
+.mobile-columns-sheet .mobile-sheet-header, .mobile-columns-close { flex: none; }
+.mobile-columns-close {
+  justify-content: center;
+  border-top: 1px solid var(--fluent-border-subtle);
+}
+
 .mobile-sheet-list {
   padding: 4px 0;
-  border-top: 1px solid var(--fluent-border-subtle);
+  /* border-top: 1px solid var(--fluent-border-subtle); */
 }
 
 .mobile-sheet-action {
@@ -2977,72 +2978,6 @@ function toggleTheme() {
   color: var(--md-text-secondary);
   padding: 6px 8px;
   border-bottom: 1px solid var(--fluent-border-subtle);
-}
-
-.cols-menu-list {
-  display: flex;
-  flex-direction: column;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 4px 0;
-}
-
-.cols-menu-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px;
-  font-size: 12px;
-}
-
-.cols-menu-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1;
-  cursor: pointer;
-}
-
-.cols-order-buttons {
-  display: inline-flex;
-  gap: 1px;
-  opacity: 0.45;
-}
-
-.cols-menu-item:hover .cols-order-buttons {
-  opacity: 1;
-}
-
-.cols-order-btn {
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid var(--fluent-border-subtle);
-  border-radius: 3px;
-  background: var(--fluent-bg-canvas);
-  color: var(--md-text-secondary);
-  font-size: 9px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.cols-order-btn .fluent-icon {
-  font-size: 14px;
-}
-
-.cols-order-btn:hover:not(:disabled) {
-  border-color: var(--fluent-accent);
-  color: var(--fluent-accent);
-}
-
-.cols-order-btn:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-
-.cols-menu-item:hover {
-  background-color: var(--fluent-bg-hover);
 }
 
 /* 响应式断点 (支持小屏笔记本与窄窗自适应，绝不挤压 Tab 栏) */
