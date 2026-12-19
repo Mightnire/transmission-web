@@ -921,6 +921,13 @@ function clearGroupFilter() {
 
 .fluent-divider {
   height: 1px;
+  /* ChatGPT 提到的问题：
+     Flex 子项默认允许收缩。
+     三个分组都显示且内容较多时，纵向空间不足，1px 的分割线可能被压缩到接近 0，
+     因此看起来消失。
+     建议给分割线增加 flex-shrink: 0，保持其 1px 高度
+     */
+  flex-shrink: 0; 
   background-color: var(--fluent-border-subtle);
   margin: 4px 6px;
 }
