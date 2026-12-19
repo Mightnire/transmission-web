@@ -1,24 +1,18 @@
 <template>
-  <header class="fluent-ribbon-root" :class="{ 'ribbon-collapsed': isRibbonCollapsed, 'compact-density': state.compactDensity }" @click="closeAllMenus">
+  <header class="fluent-ribbon-root"
+    :class="{ 'ribbon-collapsed': isRibbonCollapsed, 'compact-density': state.compactDensity }" @click="closeAllMenus">
     <!-- 1. 顶层：窗口标题与 Fluent Ribbon 选项卡栏 (高度 36px) -->
     <div class="ribbon-header-row">
       <!-- 侧边栏切换按钮 (汉堡菜单) -->
-      <button
-        class="fluent-tool-btn hamburger-btn"
-        @click.stop="toggleSidebar"
-        :title="t('app.toggleSidebar')"
-      >
+      <button class="fluent-tool-btn hamburger-btn" @click.stop="toggleSidebar" :title="t('app.toggleSidebar')">
         <FluentIcon name="menu" />
       </button>
 
       <!-- Transmission 官方高保真品牌与 Backstage / 文件后台入口一体化按钮 -->
       <div class="file-menu-wrapper">
-        <button
-          class="ribbon-file-btn brand-file-btn"
+        <button class="ribbon-file-btn brand-file-btn"
           :class="{ active: state.fileMenuOpen, 'brand-breathing': isBrandBreathing }"
-          @click.stop="handleBrandFileClick"
-          :title="t('ribbon.brandFileHint')"
-        >
+          @click.stop="handleBrandFileClick" :title="t('ribbon.brandFileHint')">
           <TransmissionLogo :size="state.compactDensity ? 16 : 18" class="brand-logo" />
           <span class="brand-text">Transmission</span>
         </button>
@@ -26,25 +20,16 @@
 
       <!-- Ribbon 选项卡列表 (桌面端展示，纯正 Office 2016 纯文字高效规范) -->
       <nav class="ribbon-tabs desktop-only">
-        <button
-          v-for="tab in ribbonTabs"
-          :key="tab"
-          class="ribbon-tab-btn"
+        <button v-for="tab in ribbonTabs" :key="tab" class="ribbon-tab-btn"
           :class="{ active: currentTab === tab && !isRibbonCollapsed }"
-          :aria-pressed="currentTab === tab && !isRibbonCollapsed"
-          @click.stop="selectTab(tab)"
-        >
+          :aria-pressed="currentTab === tab && !isRibbonCollapsed" @click.stop="selectTab(tab)">
           <span class="tab-text">{{ t('ribbon.tabs.' + tab) }}</span>
         </button>
 
         <!-- 上下文标签页：类似 Word 图片格式 (选中种子时高亮出现) -->
-        <button
-          class="ribbon-tab-btn contextual-tab"
-          v-if="hasSelection"
+        <button class="ribbon-tab-btn contextual-tab" v-if="hasSelection"
           :class="{ active: currentTab === 'torrentProps' && !isRibbonCollapsed }"
-          @click.stop="selectTab('torrentProps')"
-          :title="t('ribbon.tabs.torrentProps')"
-        >
+          @click.stop="selectTab('torrentProps')" :title="t('ribbon.tabs.torrentProps')">
           <span class="tab-text">{{ t('ribbon.tabs.torrentProps') }}</span>
         </button>
       </nav>
@@ -52,18 +37,10 @@
       <!-- Office 365 风格顶栏居中常驻搜索框 (全局可用，不随 Tab 切换消失) -->
       <div class="top-search-wrap desktop-only" :class="{ 'has-value': !!state.filter.search }">
         <FluentIcon name="search" class="top-search-icon" />
-        <input
-          type="text"
-          v-model="state.filter.search"
-          :placeholder="t('app.searchPlaceholder')"
-          class="top-search-input"
-        />
-        <button
-          class="top-search-clear"
-          v-if="state.filter.search"
-          @click="state.filter.search = ''"
-          :title="t('common.close')"
-        >
+        <input type="text" v-model="state.filter.search" :placeholder="t('app.searchPlaceholder')"
+          class="top-search-input" />
+        <button class="top-search-clear" v-if="state.filter.search" @click="state.filter.search = ''"
+          :title="t('common.close')">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -82,21 +59,14 @@
 
         <!-- 语言选择 (图标下拉菜单) -->
         <div class="lang-dropdown-wrapper">
-          <button
-            class="fluent-tool-btn"
-            @click.stop="toggleMenu('lang', $event)"
-            :title="t('app.language')"
-          >
+          <button class="fluent-tool-btn" @click.stop="toggleMenu('lang', $event)" :title="t('app.language')">
             <FluentIcon name="translate" />
           </button>
         </div>
 
         <!-- Ribbon 展开/折叠图钉按钮 (支持 Ctrl+F1) -->
-        <button
-          class="fluent-tool-btn toggle-ribbon-btn desktop-only"
-          @click="toggleRibbonCollapse"
-          :title="isRibbonCollapsed ? t('ribbon.expand') : t('ribbon.collapse')"
-        >
+        <button class="fluent-tool-btn toggle-ribbon-btn desktop-only" @click="toggleRibbonCollapse"
+          :title="isRibbonCollapsed ? t('ribbon.expand') : t('ribbon.collapse')">
           <FluentIcon :name="isRibbonCollapsed ? 'expand_more' : 'expand_less'" />
         </button>
       </div>
@@ -117,60 +87,38 @@
 
             <!-- 开始 (Split Button) -->
             <div class="fluent-split-btn">
-              <button
-                class="split-main-btn"
-                :disabled="state.torrents.length === 0"
-                @click="handleStart"
-                :title="hasSelection ? t('toolbar.start') : t('toolbar.startAll')"
-              >
+              <button class="split-main-btn" :disabled="state.torrents.length === 0" @click="handleStart"
+                :title="hasSelection ? t('toolbar.start') : t('toolbar.startAll')">
                 <FluentIcon name="play_arrow" class="text-success" />
                 <span>{{ t('toolbar.start') }}</span>
               </button>
-              <button
-                class="split-arrow-btn"
-                :disabled="state.torrents.length === 0"
-                @click.stop="toggleMenu('start', $event)"
-              >
+              <button class="split-arrow-btn" :disabled="state.torrents.length === 0"
+                @click.stop="toggleMenu('start', $event)">
                 <FluentIcon name="arrow_drop_down" />
               </button>
             </div>
 
             <!-- 暂停 (Split Button) -->
             <div class="fluent-split-btn">
-              <button
-                class="split-main-btn"
-                :disabled="state.torrents.length === 0"
-                @click="handleStop"
-                :title="hasSelection ? t('toolbar.pause') : t('toolbar.pauseAll')"
-              >
+              <button class="split-main-btn" :disabled="state.torrents.length === 0" @click="handleStop"
+                :title="hasSelection ? t('toolbar.pause') : t('toolbar.pauseAll')">
                 <FluentIcon name="pause" class="text-warning" />
                 <span>{{ t('toolbar.pause') }}</span>
               </button>
-              <button
-                class="split-arrow-btn"
-                :disabled="state.torrents.length === 0"
-                @click.stop="toggleMenu('stop', $event)"
-              >
+              <button class="split-arrow-btn" :disabled="state.torrents.length === 0"
+                @click.stop="toggleMenu('stop', $event)">
                 <FluentIcon name="arrow_drop_down" />
               </button>
             </div>
 
             <!-- 删除 (Split Button) -->
             <div class="fluent-split-btn">
-              <button
-                class="split-main-btn btn-danger"
-                :disabled="!hasSelection"
-                @click="handleRemove(false)"
-                :title="t('toolbar.deleteTitle')"
-              >
+              <button class="split-main-btn btn-danger" :disabled="!hasSelection" @click="handleRemove(false)"
+                :title="t('toolbar.deleteTitle')">
                 <FluentIcon name="delete" class="text-danger" />
                 <span>{{ t('toolbar.delete') }}</span>
               </button>
-              <button
-                class="split-arrow-btn"
-                :disabled="!hasSelection"
-                @click.stop="toggleMenu('delete', $event)"
-              >
+              <button class="split-arrow-btn" :disabled="!hasSelection" @click.stop="toggleMenu('delete', $event)">
                 <FluentIcon name="arrow_drop_down" />
               </button>
             </div>
@@ -187,42 +135,26 @@
         <div class="ribbon-group">
           <div class="ribbon-controls">
             <!-- 批量设置标签大按钮 -->
-            <button
-              class="fluent-btn-large"
-              :disabled="!hasSelection"
-              @click="state.batchTagsDialogOpen = true"
-              :title="t('ribbon.batchTags')"
-            >
+            <button class="fluent-btn-large" :disabled="!hasSelection" @click="state.batchTagsDialogOpen = true"
+              :title="t('ribbon.batchTags')">
               <FluentIcon name="local_offer" class="large-icon text-accent" />
               <span class="btn-caption">{{ t('ribbon.batchTags') }}</span>
             </button>
 
             <!-- 快速优先级按钮列 -->
             <div class="btn-stack">
-              <button
-                class="fluent-btn-small"
-                :disabled="!hasSelection"
-                @click="setPriority(1)"
-                :title="t('ribbon.highPriority')"
-              >
+              <button class="fluent-btn-small" :disabled="!hasSelection" @click="setPriority(1)"
+                :title="t('ribbon.highPriority')">
                 <FluentIcon name="arrow_upward" class="text-danger" />
                 <span>{{ t('props.priorityHigh') }}</span>
               </button>
-              <button
-                class="fluent-btn-small"
-                :disabled="!hasSelection"
-                @click="setPriority(0)"
-                :title="t('ribbon.normalPriority')"
-              >
+              <button class="fluent-btn-small" :disabled="!hasSelection" @click="setPriority(0)"
+                :title="t('ribbon.normalPriority')">
                 <FluentIcon name="remove" />
                 <span>{{ t('props.priorityNormal') }}</span>
               </button>
-              <button
-                class="fluent-btn-small"
-                :disabled="!hasSelection"
-                @click="setPriority(-1)"
-                :title="t('ribbon.lowPriority')"
-              >
+              <button class="fluent-btn-small" :disabled="!hasSelection" @click="setPriority(-1)"
+                :title="t('ribbon.lowPriority')">
                 <FluentIcon name="arrow_downward" class="text-primary" />
                 <span>{{ t('props.priorityLow') }}</span>
               </button>
@@ -230,7 +162,8 @@
           </div>
           <div class="group-footer">
             <span class="group-title">{{ t('ribbon.groups.organize') }}</span>
-            <button class="dialog-launcher-btn" :disabled="!hasSelection" @click="state.batchTagsDialogOpen = true" :title="t('ribbon.batchTags')">
+            <button class="dialog-launcher-btn" :disabled="!hasSelection" @click="state.batchTagsDialogOpen = true"
+              :title="t('ribbon.batchTags')">
               <FluentIcon name="dialog_launcher" size="10" />
             </button>
           </div>
@@ -240,28 +173,16 @@
         <div class="ribbon-group">
           <div class="ribbon-controls">
             <div class="btn-stack">
-              <button
-                class="fluent-btn-small"
-                @click="selectAllTorrents"
-                :title="`${t('common.selectAll')} (Ctrl+A)`"
-              >
+              <button class="fluent-btn-small" @click="selectAllTorrents" :title="`${t('common.selectAll')} (Ctrl+A)`">
                 <FluentIcon name="select_all" class="text-accent" />
                 <span>{{ t('common.selectAll') }}</span>
               </button>
-              <button
-                class="fluent-btn-small"
-                :disabled="!hasSelection"
-                @click="clearSelection"
-                :title="`${t('common.deselectAll')} (Esc)`"
-              >
+              <button class="fluent-btn-small" :disabled="!hasSelection" @click="clearSelection"
+                :title="`${t('common.deselectAll')} (Esc)`">
                 <FluentIcon name="close" />
                 <span>{{ t('common.deselectAll') }}</span>
               </button>
-              <button
-                class="fluent-btn-small"
-                @click="invertSelection"
-                :title="t('common.invertSelection')"
-              >
+              <button class="fluent-btn-small" @click="invertSelection" :title="t('common.invertSelection')">
                 <FluentIcon name="invert_selection" />
                 <span>{{ t('common.invertSelection') }}</span>
               </button>
@@ -275,12 +196,8 @@
         <!-- 详情视图组 -->
         <div class="ribbon-group">
           <div class="ribbon-controls">
-            <button
-              class="fluent-btn-large"
-              :class="{ active: state.detailOpen }"
-              @click="state.detailOpen = !state.detailOpen"
-              :title="t('ribbon.props')"
-            >
+            <button class="fluent-btn-large" :class="{ active: state.detailOpen }"
+              @click="state.detailOpen = !state.detailOpen" :title="t('ribbon.props')">
               <FluentIcon name="tune" class="large-icon" />
               <span class="btn-caption">{{ t('ribbon.props') }}</span>
             </button>
@@ -297,12 +214,8 @@
         <div class="ribbon-group" v-if="isQueueEnabled">
           <div class="ribbon-controls">
             <!-- 立即开始 (高保真大按钮) -->
-            <button
-              class="fluent-btn-large primary-btn"
-              :disabled="!hasSelection"
-              @click="handleStartNow"
-              :title="t('ribbon.startNow')"
-            >
+            <button class="fluent-btn-large primary-btn" :disabled="!hasSelection" @click="handleStartNow"
+              :title="t('ribbon.startNow')">
               <FluentIcon name="bolt" class="large-icon text-warning" />
               <span class="btn-caption">{{ t('ribbon.startNow') }}</span>
             </button>
@@ -310,41 +223,25 @@
             <!-- 2x2 队列调整双行矩阵 -->
             <div class="btn-matrix-2x2">
               <div class="btn-stack-2row">
-                <button
-                  class="fluent-btn-small"
-                  :disabled="!hasSelection"
-                  @click="moveQueue('top')"
-                  :title="t('toolbar.queueTop')"
-                >
+                <button class="fluent-btn-small" :disabled="!hasSelection" @click="moveQueue('top')"
+                  :title="t('toolbar.queueTop')">
                   <FluentIcon name="vertical_align_top" />
                   <span>{{ t('toolbar.queueTop') }}</span>
                 </button>
-                <button
-                  class="fluent-btn-small"
-                  :disabled="!hasSelection"
-                  @click="moveQueue('bottom')"
-                  :title="t('toolbar.queueBottom')"
-                >
+                <button class="fluent-btn-small" :disabled="!hasSelection" @click="moveQueue('bottom')"
+                  :title="t('toolbar.queueBottom')">
                   <FluentIcon name="vertical_align_bottom" />
                   <span>{{ t('toolbar.queueBottom') }}</span>
                 </button>
               </div>
               <div class="btn-stack-2row">
-                <button
-                  class="fluent-btn-small"
-                  :disabled="!hasSelection"
-                  @click="moveQueue('up')"
-                  :title="t('toolbar.queueUp')"
-                >
+                <button class="fluent-btn-small" :disabled="!hasSelection" @click="moveQueue('up')"
+                  :title="t('toolbar.queueUp')">
                   <FluentIcon name="arrow_upward" />
                   <span>{{ t('toolbar.queueUp') }}</span>
                 </button>
-                <button
-                  class="fluent-btn-small"
-                  :disabled="!hasSelection"
-                  @click="moveQueue('down')"
-                  :title="t('toolbar.queueDown')"
-                >
+                <button class="fluent-btn-small" :disabled="!hasSelection" @click="moveQueue('down')"
+                  :title="t('toolbar.queueDown')">
                   <FluentIcon name="arrow_downward" />
                   <span>{{ t('toolbar.queueDown') }}</span>
                 </button>
@@ -363,33 +260,21 @@
         <div class="ribbon-group">
           <div class="ribbon-controls">
             <!-- 重新宣告 -->
-            <button
-              class="fluent-btn-large"
-              :disabled="!hasSelection"
-              @click="handleReannounce"
-              :title="t('ribbon.reannounce')"
-            >
+            <button class="fluent-btn-large" :disabled="!hasSelection" @click="handleReannounce"
+              :title="t('ribbon.reannounce')">
               <FluentIcon name="broadcast" class="large-icon text-accent" />
               <span class="btn-caption">{{ t('ribbon.reannounce') }}</span>
             </button>
 
             <!-- 垂直双行堆叠：数据校验 + 复制磁链 -->
             <div class="btn-stack-2row">
-              <button
-                class="fluent-btn-small"
-                :disabled="!hasSelection"
-                @click="confirmVerifySelected()"
-                :title="t('toolbar.verify')"
-              >
+              <button class="fluent-btn-small" :disabled="!hasSelection" @click="confirmVerifySelected()"
+                :title="t('toolbar.verify')">
                 <FluentIcon name="check_circle" class="text-info" />
                 <span>{{ t('toolbar.verify') }}</span>
               </button>
-              <button
-                class="fluent-btn-small"
-                :disabled="!hasSelection"
-                @click="copyMagnet"
-                :title="t('detail.general.copyMagnet')"
-              >
+              <button class="fluent-btn-small" :disabled="!hasSelection" @click="copyMagnet"
+                :title="t('detail.general.copyMagnet')">
                 <FluentIcon name="content_copy" />
                 <span>{{ t('detail.general.copyMagnet') }}</span>
               </button>
@@ -403,12 +288,8 @@
         <!-- 乌龟临时限速模式组 -->
         <div class="ribbon-group">
           <div class="ribbon-controls">
-            <button
-              class="fluent-btn-large"
-              :class="{ active: state.session?.['alt-speed-enabled'] }"
-              @click="toggleTurtleMode"
-              :title="t('toolbar.turtle')"
-            >
+            <button class="fluent-btn-large" :class="{ active: state.session?.['alt-speed-enabled'] }"
+              @click="toggleTurtleMode" :title="t('toolbar.turtle')">
               <FluentIcon name="speed" class="large-icon" />
               <span class="btn-caption">{{ t('toolbar.turtle') }}</span>
             </button>
@@ -428,21 +309,13 @@
         <div class="ribbon-group">
           <div class="ribbon-controls">
             <div class="btn-stack-2row">
-              <button
-                class="fluent-btn-small"
-                :disabled="!hasSelection"
-                @click="handleSetLocation"
-                :title="t('ribbon.setLocation')"
-              >
+              <button class="fluent-btn-small" :disabled="!hasSelection" @click="handleSetLocation"
+                :title="t('ribbon.setLocation')">
                 <FluentIcon name="folder_open" />
                 <span>{{ t('ribbon.setLocation') }}</span>
               </button>
-              <button
-                class="fluent-btn-small"
-                :disabled="!hasSelection"
-                @click="handleRename"
-                :title="t('ribbon.rename')"
-              >
+              <button class="fluent-btn-small" :disabled="!hasSelection" @click="handleRename"
+                :title="t('ribbon.rename')">
                 <FluentIcon name="edit" />
                 <span>{{ t('ribbon.rename') }}</span>
               </button>
@@ -486,30 +359,23 @@
         <div class="ribbon-group">
           <div class="ribbon-controls">
             <div class="btn-stack">
-              <button
-                class="fluent-btn-small ribbon-toggle-btn"
+              <button class="fluent-btn-small ribbon-toggle-btn"
                 :class="{ active: state.uiPreferences.showTrackerGroup }"
                 @click="state.uiPreferences.showTrackerGroup = !state.uiPreferences.showTrackerGroup; saveUIPreferences()"
-                :title="t('ribbon.showTrackers')"
-              >
+                :title="t('ribbon.showTrackers')">
                 <FluentIcon name="dns" />
                 <span>{{ t('ribbon.showTrackers') }}</span>
               </button>
-              <button
-                class="fluent-btn-small ribbon-toggle-btn"
-                :class="{ active: state.uiPreferences.showTagGroup }"
+              <button class="fluent-btn-small ribbon-toggle-btn" :class="{ active: state.uiPreferences.showTagGroup }"
                 @click="state.uiPreferences.showTagGroup = !state.uiPreferences.showTagGroup; saveUIPreferences()"
-                :title="t('ribbon.showTags')"
-              >
+                :title="t('ribbon.showTags')">
                 <FluentIcon name="local_offer" />
                 <span>{{ t('ribbon.showTags') }}</span>
               </button>
-              <button
-                class="fluent-btn-small ribbon-toggle-btn"
+              <button class="fluent-btn-small ribbon-toggle-btn"
                 :class="{ active: state.uiPreferences.showFolderGroup }"
                 @click="state.uiPreferences.showFolderGroup = !state.uiPreferences.showFolderGroup; saveUIPreferences()"
-                :title="t('ribbon.showFolders')"
-              >
+                :title="t('ribbon.showFolders')">
                 <FluentIcon name="folder" />
                 <span>{{ t('ribbon.showFolders') }}</span>
               </button>
@@ -523,12 +389,8 @@
         <!-- 界面密度 -->
         <div class="ribbon-group">
           <div class="ribbon-controls">
-            <button
-              class="fluent-btn-small"
-              :class="{ active: state.compactDensity }"
-              @click="toggleCompactDensity"
-              :title="t('ribbon.compactDensityHint')"
-            >
+            <button class="fluent-btn-small" :class="{ active: state.compactDensity }" @click="toggleCompactDensity"
+              :title="t('ribbon.compactDensityHint')">
               <FluentIcon name="format_line_spacing" />
               <span>{{ t('ribbon.compactDensity') }}</span>
             </button>
@@ -542,19 +404,12 @@
         <div class="ribbon-group" v-if="state.viewMode === 'table'">
           <div class="ribbon-controls">
             <div class="btn-stack-2row">
-              <button
-                class="fluent-btn-small"
-                @click.stop="toggleMenu('columns', $event)"
-                :title="t('ribbon.customizeCols')"
-              >
+              <button class="fluent-btn-small" @click.stop="toggleMenu('columns', $event)"
+                :title="t('ribbon.customizeCols')">
                 <FluentIcon name="view_column" />
                 <span>{{ t('ribbon.customizeCols') }}</span>
               </button>
-              <button
-                class="fluent-btn-small"
-                @click="handleResetColumns"
-                :title="t('ribbon.resetCols')"
-              >
+              <button class="fluent-btn-small" @click="handleResetColumns" :title="t('ribbon.resetCols')">
                 <FluentIcon name="restart_alt" />
                 <span>{{ t('ribbon.resetCols') }}</span>
               </button>
@@ -562,7 +417,8 @@
           </div>
           <div class="group-footer">
             <span class="group-title">{{ t('ribbon.groups.columns') }}</span>
-            <button class="dialog-launcher-btn" @click.stop="toggleMenu('columns', $event)" :title="t('ribbon.customizeCols')">
+            <button class="dialog-launcher-btn" @click.stop="toggleMenu('columns', $event)"
+              :title="t('ribbon.customizeCols')">
               <FluentIcon name="dialog_launcher" size="10" />
             </button>
           </div>
@@ -574,11 +430,8 @@
             <div class="office-select-row" :title="t('ribbon.pollTorrents')">
               <FluentIcon name="sync" class="row-icon" />
               <span class="input-prefix-label">{{ t('ribbon.pollTorrents') }}</span>
-              <select
-                class="fluent-select"
-                v-model="state.uiPreferences.pollIntervalTorrents"
-                @change="saveUIPreferences"
-              >
+              <select class="fluent-select" v-model="state.uiPreferences.pollIntervalTorrents"
+                @change="saveUIPreferences">
                 <option :value="1">{{ t('ribbon.sec1s') }}</option>
                 <option :value="2">{{ t('ribbon.sec2s') }}</option>
                 <option :value="3">{{ t('ribbon.sec3s') }}</option>
@@ -589,11 +442,7 @@
             <div class="office-select-row" :title="t('ribbon.pollStats')">
               <FluentIcon name="insights" class="row-icon" />
               <span class="input-prefix-label">{{ t('ribbon.pollStats') }}</span>
-              <select
-                class="fluent-select"
-                v-model="state.uiPreferences.pollIntervalStats"
-                @change="saveUIPreferences"
-              >
+              <select class="fluent-select" v-model="state.uiPreferences.pollIntervalStats" @change="saveUIPreferences">
                 <option :value="1">{{ t('ribbon.sec1s') }}</option>
                 <option :value="2">{{ t('ribbon.sec2s') }}</option>
                 <option :value="3">{{ t('ribbon.sec3s') }}</option>
@@ -614,30 +463,18 @@
         <div class="ribbon-group">
           <div class="ribbon-controls">
             <div class="priority-btn-group">
-              <button
-                class="priority-btn"
-                :class="{ active: currentTorrentPriority === 1 }"
-                @click="setTorrentPriority(1)"
-                :title="t('ribbon.highPriority')"
-              >
+              <button class="priority-btn" :class="{ active: currentTorrentPriority === 1 }"
+                @click="setTorrentPriority(1)" :title="t('ribbon.highPriority')">
                 <FluentIcon name="arrow_upward" class="text-danger" />
                 <span>{{ t('props.priorityHigh') }}</span>
               </button>
-              <button
-                class="priority-btn"
-                :class="{ active: currentTorrentPriority === 0 }"
-                @click="setTorrentPriority(0)"
-                :title="t('ribbon.normalPriority')"
-              >
+              <button class="priority-btn" :class="{ active: currentTorrentPriority === 0 }"
+                @click="setTorrentPriority(0)" :title="t('ribbon.normalPriority')">
                 <FluentIcon name="remove" />
                 <span>{{ t('props.priorityNormal') }}</span>
               </button>
-              <button
-                class="priority-btn"
-                :class="{ active: currentTorrentPriority === -1 }"
-                @click="setTorrentPriority(-1)"
-                :title="t('ribbon.lowPriority')"
-              >
+              <button class="priority-btn" :class="{ active: currentTorrentPriority === -1 }"
+                @click="setTorrentPriority(-1)" :title="t('ribbon.lowPriority')">
                 <FluentIcon name="arrow_downward" class="text-primary" />
                 <span>{{ t('props.priorityLow') }}</span>
               </button>
@@ -645,14 +482,8 @@
 
             <div class="single-row-input">
               <span class="input-prefix-label">{{ t('ribbon.maxPeers') }}</span>
-              <input
-                type="number"
-                class="fluent-mini-input"
-                :value="currentTorrentPeerLimit"
-                @change="onTorrentPeerLimitChange"
-                min="1"
-                max="500"
-              />
+              <input type="number" class="fluent-mini-input" :value="currentTorrentPeerLimit"
+                @change="onTorrentPeerLimitChange" min="1" max="500" />
             </div>
           </div>
           <div class="group-footer">
@@ -699,45 +530,23 @@
           <div class="ribbon-controls limits-col">
             <div class="limit-setting-row">
               <label class="office-checkbox-row compact" :title="t('ribbon.limitDown')">
-                <input
-                  type="checkbox"
-                  class="office-checkbox-native"
-                  :checked="currentTorrentDownloadLimited"
-                  @change="toggleTorrentDownloadLimited"
-                />
+                <input type="checkbox" class="office-checkbox-native" :checked="currentTorrentDownloadLimited"
+                  @change="toggleTorrentDownloadLimited" />
                 <span class="row-label">{{ t('ribbon.limitDown') }}</span>
               </label>
-              <input
-                type="number"
-                class="fluent-mini-input"
-                :disabled="!currentTorrentDownloadLimited"
-                :value="currentTorrentDownloadLimit"
-                @change="onTorrentDownloadLimitChange"
-                min="0"
-                step="50"
-              />
+              <input type="number" class="fluent-mini-input" :disabled="!currentTorrentDownloadLimited"
+                :value="currentTorrentDownloadLimit" @change="onTorrentDownloadLimitChange" min="0" step="50" />
               <span class="unit-text">KB/s</span>
             </div>
 
             <div class="limit-setting-row">
               <label class="office-checkbox-row compact" :title="t('ribbon.limitUp')">
-                <input
-                  type="checkbox"
-                  class="office-checkbox-native"
-                  :checked="currentTorrentUploadLimited"
-                  @change="toggleTorrentUploadLimited"
-                />
+                <input type="checkbox" class="office-checkbox-native" :checked="currentTorrentUploadLimited"
+                  @change="toggleTorrentUploadLimited" />
                 <span class="row-label">{{ t('ribbon.limitUp') }}</span>
               </label>
-              <input
-                type="number"
-                class="fluent-mini-input"
-                :disabled="!currentTorrentUploadLimited"
-                :value="currentTorrentUploadLimit"
-                @change="onTorrentUploadLimitChange"
-                min="0"
-                step="50"
-              />
+              <input type="number" class="fluent-mini-input" :disabled="!currentTorrentUploadLimited"
+                :value="currentTorrentUploadLimit" @change="onTorrentUploadLimitChange" min="0" step="50" />
               <span class="unit-text">KB/s</span>
             </div>
           </div>
@@ -751,41 +560,32 @@
           <div class="ribbon-controls seed-rules-col">
             <div class="seed-rule-row">
               <span class="rule-label">{{ t('ribbon.ratioMode') }}</span>
-              <select class="fluent-select compact rule-select" :value="currentTorrentSeedRatioMode" @change="onTorrentRatioModeChange">
+              <select class="fluent-select compact rule-select" :value="currentTorrentSeedRatioMode"
+                @change="onTorrentRatioModeChange">
                 <option :value="0">{{ t('props.ratioGlobal') }}</option>
                 <option :value="1">{{ t('props.ratioSingle') }}</option>
                 <option :value="2">{{ t('props.ratioUnlimited') }}</option>
               </select>
-              <input
-                type="number"
-                class="fluent-mini-input rule-input"
-                :disabled="currentTorrentSeedRatioMode !== 1"
+              <input type="number" class="fluent-mini-input rule-input" :disabled="currentTorrentSeedRatioMode !== 1"
                 :value="currentTorrentSeedRatioMode === 1 ? currentTorrentSeedRatioLimit : ''"
-                :placeholder="currentTorrentSeedRatioMode === 1 ? '' : '—'"
-                @change="onTorrentRatioLimitChange"
-                step="0.1"
-                min="0"
-              />
+                :placeholder="currentTorrentSeedRatioMode === 1 ? '' : '—'" @change="onTorrentRatioLimitChange"
+                step="0.1" min="0" />
               <span class="unit-text" :class="{ 'unit-muted': currentTorrentSeedRatioMode !== 1 }">×</span>
             </div>
 
             <div class="seed-rule-row">
               <span class="rule-label">{{ t('ribbon.idleMode') }}</span>
-              <select class="fluent-select compact rule-select" :value="currentTorrentSeedIdleMode" @change="onTorrentIdleModeChange">
+              <select class="fluent-select compact rule-select" :value="currentTorrentSeedIdleMode"
+                @change="onTorrentIdleModeChange">
                 <option :value="0">{{ t('props.ratioGlobal') }}</option>
                 <option :value="1">{{ t('props.idleSingle') }}</option>
                 <option :value="2">{{ t('props.ratioUnlimited') }}</option>
               </select>
-              <input
-                type="number"
-                class="fluent-mini-input rule-input"
-                :disabled="currentTorrentSeedIdleMode !== 1"
+              <input type="number" class="fluent-mini-input rule-input" :disabled="currentTorrentSeedIdleMode !== 1"
                 :value="currentTorrentSeedIdleMode === 1 ? currentTorrentSeedIdleLimit : ''"
-                :placeholder="currentTorrentSeedIdleMode === 1 ? '' : '—'"
-                @change="onTorrentIdleLimitChange"
-                min="1"
-              />
-              <span class="unit-text" :class="{ 'unit-muted': currentTorrentSeedIdleMode !== 1 }">{{ t('common.min') }}</span>
+                :placeholder="currentTorrentSeedIdleMode === 1 ? '' : '—'" @change="onTorrentIdleLimitChange" min="1" />
+              <span class="unit-text" :class="{ 'unit-muted': currentTorrentSeedIdleMode !== 1 }">{{ t('common.min')
+              }}</span>
             </div>
           </div>
           <div class="group-footer">
@@ -801,17 +601,9 @@
       <template v-if="!hasSelection">
         <div class="mobile-search-wrap">
           <FluentIcon name="search" class="search-prefix-icon" />
-          <input
-            type="text"
-            class="mobile-search-input"
-            :placeholder="t('app.searchPlaceholder')"
-            v-model="state.filter.search"
-          />
-          <button
-            class="mobile-clear-btn"
-            v-if="state.filter.search"
-            @click="state.filter.search = ''"
-          >
+          <input type="text" class="mobile-search-input" :placeholder="t('app.searchPlaceholder')"
+            v-model="state.filter.search" />
+          <button class="mobile-clear-btn" v-if="state.filter.search" @click="state.filter.search = ''">
             <FluentIcon name="close" />
           </button>
         </div>
@@ -848,46 +640,32 @@
 
       <!-- 中间：实时下载与上传速率 (点击呼出限速设置，选中多项任务时隐藏以腾出排版空间) -->
       <div class="sub-stat-speeds" v-if="!hasSelection">
-        <button
-          class="sub-speed-btn down"
-          :class="{
-            active: mobileSpeedFlyout.open && mobileSpeedFlyout.type === 'down',
-            'is-limited': isDownLimited,
-            'is-turtle': isTurtleActive,
-            'is-regular-limit': isDownLimited && !isTurtleActive
-          }"
-          @click.stop="toggleMobileSpeedFlyout('down')"
-          :title="downLimitTooltip"
-        >
+        <button class="sub-speed-btn down" :class="{
+          active: mobileSpeedFlyout.open && mobileSpeedFlyout.type === 'down',
+          'is-limited': isDownLimited,
+          'is-turtle': isTurtleActive,
+          'is-regular-limit': isDownLimited && !isTurtleActive
+        }" @click.stop="toggleMobileSpeedFlyout('down')" :title="downLimitTooltip">
           <FluentIcon name="arrow_downward" class="sub-speed-icon text-info" />
           <span class="sub-speed-val">{{ formatSpeed(currentRateDownload) }}</span>
-          <span
-            class="sub-speed-limit"
+          <span class="sub-speed-limit"
             :class="{ 'turtle-limit': isTurtleActive, 'regular-limit': isDownLimited && !isTurtleActive }"
-            v-if="isDownLimited"
-          >
+            v-if="isDownLimited">
             [{{ formatBytes(downLimitBytes) }}/s]
           </span>
         </button>
 
-        <button
-          class="sub-speed-btn up"
-          :class="{
-            active: mobileSpeedFlyout.open && mobileSpeedFlyout.type === 'up',
-            'is-limited': isUpLimited,
-            'is-turtle': isTurtleActive,
-            'is-regular-limit': isUpLimited && !isTurtleActive
-          }"
-          @click.stop="toggleMobileSpeedFlyout('up')"
-          :title="upLimitTooltip"
-        >
+        <button class="sub-speed-btn up" :class="{
+          active: mobileSpeedFlyout.open && mobileSpeedFlyout.type === 'up',
+          'is-limited': isUpLimited,
+          'is-turtle': isTurtleActive,
+          'is-regular-limit': isUpLimited && !isTurtleActive
+        }" @click.stop="toggleMobileSpeedFlyout('up')" :title="upLimitTooltip">
           <FluentIcon name="arrow_upward" class="sub-speed-icon text-success" />
           <span class="sub-speed-val">{{ formatSpeed(currentRateUpload) }}</span>
-          <span
-            class="sub-speed-limit"
+          <span class="sub-speed-limit"
             :class="{ 'turtle-limit': isTurtleActive, 'regular-limit': isUpLimited && !isTurtleActive }"
-            v-if="isUpLimited"
-          >
+            v-if="isUpLimited">
             [{{ formatBytes(upLimitBytes) }}/s]
           </span>
         </button>
@@ -895,42 +673,25 @@
 
       <!-- 右侧：乌龟模式开关 + 视图模式切换 -->
       <div class="sub-stat-actions">
-        <button
-          class="sub-action-btn turtle-btn"
-          :class="{ active: state.session?.['alt-speed-enabled'] }"
-          @click="toggleTurtleMode"
-          :title="t('toolbar.turtle')"
-        >
+        <button class="sub-action-btn turtle-btn" :class="{ active: state.session?.['alt-speed-enabled'] }"
+          @click="toggleTurtleMode" :title="t('toolbar.turtle')">
           <FluentIcon name="speed" />
         </button>
 
         <div class="sub-view-switch" role="group" :aria-label="t('statusbar.tableView')">
-          <button
-            class="sub-action-btn view-btn"
-            :class="{ active: state.viewMode === 'cards' }"
-            @click="setViewMode('cards')"
-            :title="t('statusbar.cardsView')"
-          >
+          <button class="sub-action-btn view-btn" :class="{ active: state.viewMode === 'cards' }"
+            @click="setViewMode('cards')" :title="t('statusbar.cardsView')">
             <FluentIcon name="grid_view" />
           </button>
-          <button
-            class="sub-action-btn view-btn"
-            :class="{ active: state.viewMode === 'table' }"
-            @click="setViewMode('table')"
-            :title="t('statusbar.tableView')"
-          >
+          <button class="sub-action-btn view-btn" :class="{ active: state.viewMode === 'table' }"
+            @click="setViewMode('table')" :title="t('statusbar.tableView')">
             <FluentIcon name="table_chart" />
           </button>
         </div>
       </div>
 
       <!-- 移动端限速微型 Flyout 气泡 -->
-      <div
-        class="mobile-speed-flyout"
-        :class="mobileSpeedFlyout.type"
-        v-if="mobileSpeedFlyout.open"
-        @click.stop
-      >
+      <div class="mobile-speed-flyout" :class="mobileSpeedFlyout.type" v-if="mobileSpeedFlyout.open" @click.stop>
         <div class="flyout-header">
           <span>{{ mobileSpeedFlyout.type === 'down' ? t('statusbar.downLimit') : t('statusbar.upLimit') }}</span>
           <button class="flyout-close-btn" @click="mobileSpeedFlyout.open = false" :title="t('common.close')">
@@ -943,14 +704,8 @@
             <span>{{ t('common.enabled') }}</span>
           </label>
           <div class="flyout-input-row">
-            <input
-              type="number"
-              class="num-input flyout-num"
-              v-model.number="mobileSpeedFlyout.limit"
-              :disabled="!mobileSpeedFlyout.enabled"
-              min="0"
-              step="50"
-            />
+            <input type="number" class="num-input flyout-num" v-model.number="mobileSpeedFlyout.limit"
+              :disabled="!mobileSpeedFlyout.enabled" min="0" step="50" />
             <span class="unit-txt">KB/s</span>
           </div>
         </div>
@@ -968,10 +723,10 @@
     <!-- 移动端操作面板：把 Ribbon 的常用命令收进底部弹出层 -->
     <Teleport to="body">
       <div class="mobile-sheet-backdrop mobile-only" v-if="mobileMenuOpen" @click="mobileMenuOpen = false"></div>
-      <div class="mobile-sheet mobile-only" v-if="mobileMenuOpen" @click.stop
-        role="dialog" aria-labelledby="mobile-sheet-title" @keydown.esc.stop="mobileMenuOpen = false">
-        <div class="mobile-sheet-header" @touchstart="sheetStartY = $event.touches[0].clientY"
-          @touchend="dismissSheet" @touchcancel="sheetStartY = null">
+      <div class="mobile-sheet mobile-only" v-if="mobileMenuOpen" @click.stop role="dialog"
+        aria-labelledby="mobile-sheet-title" @keydown.esc.stop="mobileMenuOpen = false">
+        <div class="mobile-sheet-header" @touchstart="sheetStartY = $event.touches[0].clientY" @touchend="dismissSheet"
+          @touchcancel="sheetStartY = null">
           <div class="mobile-sheet-handle"></div>
           <div id="mobile-sheet-title" class="mobile-sheet-title">
             {{ hasSelection ? t('ribbon.selectedCount', { count: selectedCount }) : t('ribbon.moreActions') }}
@@ -1000,7 +755,8 @@
             <FluentIcon name="invert_selection" />
             <span>{{ t('common.invertSelection') }}</span>
           </button>
-          <button class="mobile-sheet-action" v-if="hasSelection" @click="runMobile(() => (state.batchTagsDialogOpen = true))">
+          <button class="mobile-sheet-action" v-if="hasSelection"
+            @click="runMobile(() => (state.batchTagsDialogOpen = true))">
             <FluentIcon name="local_offer" />
             <span>{{ t('ribbon.batchTags') }}</span>
           </button>
@@ -1045,12 +801,8 @@
     <!-- 全局 Teleport 浮层下拉菜单：彻底逃离 Ribbon 裁剪与 z-index 层叠 -->
     <Teleport to="body">
       <!-- 开始菜单 -->
-      <div
-        class="fluent-dropdown-menu teleported"
-        v-if="menus.start"
-        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }"
-        @click.stop
-      >
+      <div class="fluent-dropdown-menu teleported" v-if="menus.start"
+        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }" @click.stop>
         <div class="menu-opt" @click="handleStartAll">
           <FluentIcon name="fast_forward" />
           <span>{{ t('toolbar.startAll') }}</span>
@@ -1062,12 +814,8 @@
       </div>
 
       <!-- 暂停菜单 -->
-      <div
-        class="fluent-dropdown-menu teleported"
-        v-if="menus.stop"
-        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }"
-        @click.stop
-      >
+      <div class="fluent-dropdown-menu teleported" v-if="menus.stop"
+        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }" @click.stop>
         <div class="menu-opt" @click="handleStopAll">
           <FluentIcon name="pause_circle_outline" />
           <span>{{ t('toolbar.pauseAll') }}</span>
@@ -1075,12 +823,8 @@
       </div>
 
       <!-- 删除菜单 -->
-      <div
-        class="fluent-dropdown-menu teleported"
-        v-if="menus.delete"
-        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }"
-        @click.stop
-      >
+      <div class="fluent-dropdown-menu teleported" v-if="menus.delete"
+        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }" @click.stop>
         <div class="menu-opt text-danger" @click="handleRemove(true)">
           <FluentIcon name="delete_forever" />
           <span>{{ t('ribbon.deleteWithData') }}</span>
@@ -1088,33 +832,28 @@
       </div>
 
       <!-- 语言菜单 -->
-      <div
-        class="fluent-dropdown-menu teleported lang-dropdown-menu"
-        v-if="menus.lang"
-        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }"
-        @click.stop
-      >
+      <div class="fluent-dropdown-menu teleported lang-dropdown-menu" v-if="menus.lang"
+        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }" @click.stop>
         <div class="menu-opt" :class="{ active: currentLocale === 'zh-CN' }" @click="selectLocale('zh-CN')">
-          <FluentIcon name="check" class="menu-check-ico" :style="{ visibility: currentLocale === 'zh-CN' ? 'visible' : 'hidden' }" />
+          <FluentIcon name="check" class="menu-check-ico"
+            :style="{ visibility: currentLocale === 'zh-CN' ? 'visible' : 'hidden' }" />
           <span>简体中文</span>
         </div>
         <div class="menu-opt" :class="{ active: currentLocale === 'en-US' }" @click="selectLocale('en-US')">
-          <FluentIcon name="check" class="menu-check-ico" :style="{ visibility: currentLocale === 'en-US' ? 'visible' : 'hidden' }" />
+          <FluentIcon name="check" class="menu-check-ico"
+            :style="{ visibility: currentLocale === 'en-US' ? 'visible' : 'hidden' }" />
           <span>English</span>
         </div>
         <div class="menu-opt" :class="{ active: currentLocale === 'ru-RU' }" @click="selectLocale('ru-RU')">
-          <FluentIcon name="check" class="menu-check-ico" :style="{ visibility: currentLocale === 'ru-RU' ? 'visible' : 'hidden' }" />
+          <FluentIcon name="check" class="menu-check-ico"
+            :style="{ visibility: currentLocale === 'ru-RU' ? 'visible' : 'hidden' }" />
           <span>Русский</span>
         </div>
       </div>
 
       <!-- 表格列选择菜单 -->
-      <div
-        class="fluent-dropdown-menu teleported columns-dropdown-menu"
-        v-if="menus.columns"
-        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }"
-        @click.stop
-      >
+      <div class="fluent-dropdown-menu teleported columns-dropdown-menu" v-if="menus.columns"
+        :style="{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px`, zIndex: 9999 }" @click.stop>
         <div class="cols-menu-header">{{ t('ribbon.colsMenuTitle') }}</div>
         <div class="cols-menu-list">
           <div class="cols-menu-item" v-for="(col, index) in state.columns" :key="col.id">
@@ -1123,8 +862,14 @@
               <span>{{ t(col.labelKey) }}</span>
             </label>
             <div class="cols-order-buttons">
-              <button class="cols-order-btn" :disabled="index === 0" @click.stop="moveColumn(index, -1)" :title="t('ribbon.moveColumnUp')"><FluentIcon name="arrow_upward" /></button>
-              <button class="cols-order-btn" :disabled="index === state.columns.length - 1" @click.stop="moveColumn(index, 1)" :title="t('ribbon.moveColumnDown')"><FluentIcon name="arrow_downward" /></button>
+              <button class="cols-order-btn" :disabled="index === 0" @click.stop="moveColumn(index, -1)"
+                :title="t('ribbon.moveColumnUp')">
+                <FluentIcon name="arrow_upward" />
+              </button>
+              <button class="cols-order-btn" :disabled="index === state.columns.length - 1"
+                @click.stop="moveColumn(index, 1)" :title="t('ribbon.moveColumnDown')">
+                <FluentIcon name="arrow_downward" />
+              </button>
             </div>
           </div>
         </div>
@@ -1864,10 +1609,13 @@ function toggleTheme() {
 }
 
 @keyframes brandBreathe {
-  0%, 100% {
+
+  0%,
+  100% {
     filter: brightness(1);
     opacity: 1;
   }
+
   50% {
     filter: brightness(1.35) drop-shadow(0 0 4px rgba(255, 255, 255, 0.45));
     opacity: 0.78;
@@ -2121,6 +1869,7 @@ function toggleTheme() {
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
+  scrollbar-color: var(--fluent-border-divider) transparent;
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -2797,8 +2546,13 @@ function toggleTheme() {
 }
 
 @keyframes mobileSheetUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
 }
 
 .mobile-compact-bar {
@@ -2916,6 +2670,7 @@ function toggleTheme() {
 }
 
 @media (max-width: 480px) {
+
   .sub-stat-summary.total-count,
   .sub-speed-btn .sub-speed-limit {
     display: none;
@@ -3255,7 +3010,9 @@ function toggleTheme() {
   opacity: 0.45;
 }
 
-.cols-menu-item:hover .cols-order-buttons { opacity: 1; }
+.cols-menu-item:hover .cols-order-buttons {
+  opacity: 1;
+}
 
 .cols-order-btn {
   width: 20px;
@@ -3270,12 +3027,23 @@ function toggleTheme() {
   cursor: pointer;
 }
 
-.cols-order-btn .fluent-icon { font-size: 14px; }
+.cols-order-btn .fluent-icon {
+  font-size: 14px;
+}
 
-.cols-order-btn:hover:not(:disabled) { border-color: var(--fluent-accent); color: var(--fluent-accent); }
-.cols-order-btn:disabled { opacity: 0.25; cursor: default; }
+.cols-order-btn:hover:not(:disabled) {
+  border-color: var(--fluent-accent);
+  color: var(--fluent-accent);
+}
 
-.cols-menu-item:hover { background-color: var(--fluent-bg-hover); }
+.cols-order-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.cols-menu-item:hover {
+  background-color: var(--fluent-bg-hover);
+}
 
 /* 响应式断点 (支持小屏笔记本与窄窗自适应，绝不挤压 Tab 栏) */
 @media (min-width: 768px) {
@@ -3286,11 +3054,15 @@ function toggleTheme() {
 
 @media (max-width: 1080px) {
   .brand-file-btn .brand-text {
-    display: none; /* 释放 ~85px 空间 */
+    display: none;
+    /* 释放 ~85px 空间 */
   }
+
   .ribbon-tab-btn {
-    padding: 0 9px; /* 紧凑 Tab 内边距 */
+    padding: 0 9px;
+    /* 紧凑 Tab 内边距 */
   }
+
   .ribbon-sys-tools {
     gap: 2px;
   }
@@ -3445,6 +3217,7 @@ function toggleTheme() {
 }
 
 @media (max-width: 1000px) {
+
   .fluent-ribbon-root .ribbon-body .fluent-btn-small span,
   .fluent-ribbon-root .ribbon-body .btn-stack-2row span,
   .fluent-ribbon-root .ribbon-body .ribbon-toggle-btn span {
@@ -3466,7 +3239,9 @@ function toggleTheme() {
   }
 }
 
-.ribbon-tabs, .ribbon-body, .ribbon-body :deep(*) {
+.ribbon-tabs,
+.ribbon-body,
+.ribbon-body :deep(*) {
   transition: none;
   animation: none;
 }

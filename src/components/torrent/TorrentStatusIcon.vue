@@ -41,15 +41,38 @@ function getStatusIconClass(t: Torrent): string {
   vertical-align: middle;
 }
 
-.down-color { color: var(--md-info); }
-.up-color { color: var(--md-success); }
-.pause-color { color: var(--md-text-secondary); }
-.check-color { color: var(--md-warning); animation: spin 2s infinite linear; }
-.wait-color { color: #ff9800; }
-.error-color { color: var(--md-error); }
+.down-color {
+  color: var(--md-info);
+}
+
+.up-color {
+  color: var(--md-success);
+}
+
+.pause-color {
+  color: var(--md-text-secondary);
+}
+
+.check-color {
+  color: var(--md-warning);
+  animation: spin 2s infinite linear;
+}
+
+.wait-color {
+  color: #ff9800;
+}
+
+.error-color {
+  color: var(--md-error);
+}
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>

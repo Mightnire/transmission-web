@@ -11,30 +11,30 @@ export interface TorrentFilter {
   status: 'all' | 'active' | 'downloading' | 'seeding' | 'queued' | 'forced' | 'paused' | 'error' | 'finished';
   search: string;
   sortBy:
-    | 'queuePosition'
-    | 'status'
-    | 'name'
-    | 'percentDone'
-    | 'rateDownload'
-    | 'rateUpload'
-    | 'totalSize'
-    | 'addedDate'
-    | 'doneDate'
-    | 'activityDate'
-    | 'downloadedEver'
-    | 'uploadedEver'
-    | 'leftUntilDone'
-    | 'haveValid'
-    | 'sizeWhenDone'
-    | 'peersConnected'
-    | 'webseedsSendingToUs'
-    | 'secondsSeeding'
-    | 'secondsDownloading'
-    | 'bandwidthPriority'
-    | 'isStalled'
-    | 'metadataPercentComplete'
-    | 'recheckProgress'
-    | 'uploadRatio';
+  | 'queuePosition'
+  | 'status'
+  | 'name'
+  | 'percentDone'
+  | 'rateDownload'
+  | 'rateUpload'
+  | 'totalSize'
+  | 'addedDate'
+  | 'doneDate'
+  | 'activityDate'
+  | 'downloadedEver'
+  | 'uploadedEver'
+  | 'leftUntilDone'
+  | 'haveValid'
+  | 'sizeWhenDone'
+  | 'peersConnected'
+  | 'webseedsSendingToUs'
+  | 'secondsSeeding'
+  | 'secondsDownloading'
+  | 'bandwidthPriority'
+  | 'isStalled'
+  | 'metadataPercentComplete'
+  | 'recheckProgress'
+  | 'uploadRatio';
   sortAsc: boolean;
 }
 
@@ -210,7 +210,7 @@ export function saveRecentDir(path: string) {
       localStorage.setItem(RECENT_DIRS_KEY, JSON.stringify(capped));
     }
     recentDirs.value = capped;
-  } catch {}
+  } catch { }
 }
 
 const FREE_SPACE_TTL_MS = 25_000;
@@ -863,7 +863,7 @@ export function selectTorrent(id: number, multi = false) {
       const basic = state.torrents.find((t) => t.id === state.selectedId);
       if (detail) {
         const latestBasic = state.torrents.find((t) => t.id === state.selectedId) || basic;
-    state.activeTorrentDetail = { ...detail, ...(latestBasic || {}) };
+        state.activeTorrentDetail = { ...detail, ...(latestBasic || {}) };
       }
     });
   }
@@ -882,7 +882,7 @@ export function toggleDetail(id?: number) {
       const basic = state.torrents.find((t) => t.id === state.selectedId);
       if (detail) {
         const latestBasic = state.torrents.find((t) => t.id === state.selectedId) || basic;
-    state.activeTorrentDetail = { ...detail, ...(latestBasic || {}) };
+        state.activeTorrentDetail = { ...detail, ...(latestBasic || {}) };
       }
     });
   }

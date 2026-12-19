@@ -4,142 +4,86 @@
       <thead @contextmenu.prevent.stop="openHeaderContextMenu($event)">
         <tr>
           <th class="col-check" @click.stop="toggleSelectAll">
-            <input
-              type="checkbox"
-              :checked="isAllSelected"
-              :indeterminate.prop="isSomeSelected"
-              @click.stop="toggleSelectAll"
-            />
+            <input type="checkbox" :checked="isAllSelected" :indeterminate.prop="isSomeSelected"
+              @click.stop="toggleSelectAll" />
           </th>
 
-          <th
-            class="col-queue"
-            v-if="shouldShowDynamicQueueCol"
-            @click="handleSort('queuePosition')"
-            :title="t('common.queue')"
-          >
+          <th class="col-queue" v-if="shouldShowDynamicQueueCol" @click="handleSort('queuePosition')"
+            :title="t('common.queue')">
             <span>#</span>
-            <FluentIcon
-              v-if="state.filter.sortBy === 'queuePosition'"
-              :name="state.filter.sortAsc ? 'arrow_upward' : 'arrow_downward'"
-              class="sort-indicator-icon"
-            />
+            <FluentIcon v-if="state.filter.sortBy === 'queuePosition'"
+              :name="state.filter.sortAsc ? 'arrow_upward' : 'arrow_downward'" class="sort-indicator-icon" />
           </th>
 
-          <th
-            v-for="(col, index) in visibleColumns"
-            :key="col.id"
-            :class="['resizable-col', columnClass(col.id), {
-              'col-dragging': draggingColumnId === col.id,
-              'col-drop-before': dropBeforeId === col.id,
-              'col-drop-after': dropAfterLast && index === visibleColumns.length - 1,
-            }]"
-            :style="{ width: `${col.width}px` }"
-            :data-col-id="col.id"
-            draggable="true"
-            @dragstart="onColumnDragStart($event, col.id)"
-            @drag="onColumnDragMove"
-            @dragover.prevent="onColumnDragOver($event, col.id)"
-            @drop.prevent="onColumnDrop($event, col.id)"
-            @dragend="onColumnDragEnd"
-            @click="columnSort(col.id)"
-          >
+          <th v-for="(col, index) in visibleColumns" :key="col.id" :class="['resizable-col', columnClass(col.id), {
+            'col-dragging': draggingColumnId === col.id,
+            'col-drop-before': dropBeforeId === col.id,
+            'col-drop-after': dropAfterLast && index === visibleColumns.length - 1,
+          }]" :style="{ width: `${col.width}px` }" :data-col-id="col.id" draggable="true"
+            @dragstart="onColumnDragStart($event, col.id)" @drag="onColumnDragMove"
+            @dragover.prevent="onColumnDragOver($event, col.id)" @drop.prevent="onColumnDrop($event, col.id)"
+            @dragend="onColumnDragEnd" @click="columnSort(col.id)">
             <div class="th-content">
-              <FluentIcon
-                v-if="col.id === 'status'"
-                name="swap_vert"
-                class="sort-icon status-header-icon"
-                :title="t('common.status')"
-              />
+              <FluentIcon v-if="col.id === 'status'" name="swap_vert" class="sort-icon status-header-icon"
+                :title="t('common.status')" />
               <span v-else>{{ headerLabel(col) }}</span>
-              <FluentIcon
-                v-if="sortKey(col.id) && state.filter.sortBy === sortKey(col.id)"
-                :name="state.filter.sortAsc ? 'arrow_upward' : 'arrow_downward'"
-                class="sort-indicator-icon"
-              />
+              <FluentIcon v-if="sortKey(col.id) && state.filter.sortBy === sortKey(col.id)"
+                :name="state.filter.sortAsc ? 'arrow_upward' : 'arrow_downward'" class="sort-indicator-icon" />
             </div>
-            <div
-              class="col-resizer"
-              draggable="false"
-              @mousedown.stop.prevent="startResize(col.id, $event)"
-              @dragstart.stop.prevent
-            ></div>
+            <div class="col-resizer" draggable="false" @mousedown.stop.prevent="startResize(col.id, $event)"
+              @dragstart.stop.prevent></div>
           </th>
         </tr>
       </thead>
       <tbody>
-        <tr
-          v-for="torrent in filteredTorrents"
-          :key="torrent.id"
-          :class="{
-            selected: isSelected(torrent.id),
-            paused: torrent.status === TorrentStatus.STOPPED,
-            error: torrent.error !== 0,
-            queued: isQueueWaiting(torrent),
-          }"
-          @click="onRowClick($event, torrent.id)"
-          @dblclick="onRowDblClick(torrent.id)"
-          @contextmenu.prevent="openContextMenu($event, torrent.id)"
-        >
+        <tr v-for="torrent in filteredTorrents" :key="torrent.id" :class="{
+          selected: isSelected(torrent.id),
+          paused: torrent.status === TorrentStatus.STOPPED,
+          error: torrent.error !== 0,
+          queued: isQueueWaiting(torrent),
+        }" @click="onRowClick($event, torrent.id)" @dblclick="onRowDblClick(torrent.id)"
+          @contextmenu.prevent="openContextMenu($event, torrent.id)">
           <td class="col-check" @click.stop="toggleRowSelection(torrent.id)">
-            <input
-              type="checkbox"
-              :checked="isSelected(torrent.id)"
-              @click.stop="toggleRowSelection(torrent.id)"
-            />
+            <input type="checkbox" :checked="isSelected(torrent.id)" @click.stop="toggleRowSelection(torrent.id)" />
           </td>
 
           <td class="col-queue" v-if="shouldShowDynamicQueueCol">
-            <span
-              class="queue-cell-badge"
-              :class="{ 'queue-waiting': isQueueWaiting(torrent) }"
-              :title="`${t('common.queue')}: ${torrent.queuePosition}`"
-            >
+            <span class="queue-cell-badge" :class="{ 'queue-waiting': isQueueWaiting(torrent) }"
+              :title="`${t('common.queue')}: ${torrent.queuePosition}`">
               {{ torrent.queuePosition !== undefined && torrent.queuePosition >= 0 ? torrent.queuePosition + 1 : '—' }}
             </span>
           </td>
 
-          <td
-            v-for="col in visibleColumns"
-            :key="col.id"
-            :class="[columnClass(col.id), {
-              'down-val': col.id === 'downSpeed',
-              'up-val': col.id === 'upSpeed',
-              'monospace': col.id === 'hash',
-            }]"
-          >
+          <td v-for="col in visibleColumns" :key="col.id" :class="[columnClass(col.id), {
+            'down-val': col.id === 'downSpeed',
+            'up-val': col.id === 'upSpeed',
+            'monospace': col.id === 'hash',
+          }]">
             <template v-if="col.id === 'status'">
               <TorrentStatusIcon :torrent="torrent" />
             </template>
 
             <template v-else-if="col.id === 'queuePosition'">
-              <span
-                class="queue-cell-badge"
-                :class="{ 'queue-waiting': isQueueWaiting(torrent) }"
-                :title="`${t('common.queue')}: ${torrent.queuePosition}`"
-              >
-                {{ torrent.queuePosition !== undefined && torrent.queuePosition >= 0 ? torrent.queuePosition + 1 : '—' }}
+              <span class="queue-cell-badge" :class="{ 'queue-waiting': isQueueWaiting(torrent) }"
+                :title="`${t('common.queue')}: ${torrent.queuePosition}`">
+                {{ torrent.queuePosition !== undefined && torrent.queuePosition >= 0 ? torrent.queuePosition + 1 : '—'
+                }}
               </span>
             </template>
 
             <template v-else-if="col.id === 'name'">
               <div class="name-cell-wrapper">
-                <span
-                  class="name-text"
-                  :title="torrent.errorString ? `${torrent.name}\n\n[${t('status.error')}] ${getFormattedErrorText(torrent)}` : torrent.name"
-                >{{ torrent.name }}</span>
-                <button
-                  type="button"
-                  class="custom-rule-tag"
-                  v-if="hasCustomSettings(torrent)"
-                  :title="getCustomSettingsSummary(torrent)"
-                  @click.stop="openTorrentProps(torrent.id)"
-                  :aria-label="t('common.customRules')"
-                >
+                <span class="name-text"
+                  :title="torrent.errorString ? `${torrent.name}\n\n[${t('status.error')}] ${getFormattedErrorText(torrent)}` : torrent.name">{{
+                  torrent.name }}</span>
+                <button type="button" class="custom-rule-tag" v-if="hasCustomSettings(torrent)"
+                  :title="getCustomSettingsSummary(torrent)" @click.stop="openTorrentProps(torrent.id)"
+                  :aria-label="t('common.customRules')">
                   <FluentIcon name="tune" class="custom-rule-icon" />
                 </button>
               </div>
-              <div class="fluent-error-pill" v-if="torrent.error !== 0 || torrent.errorString" :title="getFormattedErrorTitle(torrent)">
+              <div class="fluent-error-pill" v-if="torrent.error !== 0 || torrent.errorString"
+                :title="getFormattedErrorTitle(torrent)">
                 <FluentIcon name="error_outline" class="pill-icon" />
                 <span class="pill-text">{{ getFormattedErrorText(torrent) || t('status.error') }}</span>
               </div>
@@ -150,11 +94,8 @@
             <template v-else-if="col.id === 'progress'">
               <div class="fluent-progress-cell">
                 <div class="fluent-progress-track">
-                  <div
-                    class="fluent-progress-fill"
-                    :class="getProgressFillClass(torrent)"
-                    :style="{ width: `${Math.min(100, Math.max(0, getDisplayPercent(torrent)))}%` }"
-                  ></div>
+                  <div class="fluent-progress-fill" :class="getProgressFillClass(torrent)"
+                    :style="{ width: `${Math.min(100, Math.max(0, getDisplayPercent(torrent)))}%` }"></div>
                 </div>
                 <span class="progress-val-text" :class="{ 'text-checking': isChecking(torrent) }">
                   {{ getDisplayPercent(torrent).toFixed(1) }}%
@@ -163,7 +104,8 @@
             </template>
 
             <template v-else-if="col.id === 'statustext'">
-              <span class="fluent-status-badge" :class="getStatusBadgeClass(torrent)" :title="getFormattedErrorTitle(torrent)">
+              <span class="fluent-status-badge" :class="getStatusBadgeClass(torrent)"
+                :title="getFormattedErrorTitle(torrent)">
                 {{ getStatusDisplayText(torrent) }}
               </span>
             </template>
@@ -187,7 +129,8 @@
             </template>
 
             <template v-else-if="col.id === 'corrupt'">
-              <span class="corrupt-tag" v-if="torrent.corruptEver > 0" :title="t('table.corruptTitle', { size: formatBytes(torrent.corruptEver) })">
+              <span class="corrupt-tag" v-if="torrent.corruptEver > 0"
+                :title="t('table.corruptTitle', { size: formatBytes(torrent.corruptEver) })">
                 {{ formatBytes(torrent.corruptEver) }}
               </span>
               <span v-else class="text-muted">—</span>
@@ -202,7 +145,8 @@
             <template v-else-if="col.id === 'doneDate'">{{ formatDate(torrent.doneDate) }}</template>
             <template v-else-if="col.id === 'activityDate'">{{ formatDate(torrent.activityDate) }}</template>
             <template v-else-if="col.id === 'seedingTime'">{{ formatDuration(torrent.secondsSeeding) }}</template>
-            <template v-else-if="col.id === 'downloadingTime'">{{ formatDuration(torrent.secondsDownloading) }}</template>
+            <template v-else-if="col.id === 'downloadingTime'">{{ formatDuration(torrent.secondsDownloading)
+              }}</template>
 
             <template v-else-if="col.id === 'peersDetail'">
               <span class="text-success">↓{{ torrent.peersSendingToUs || 0 }}</span>
@@ -219,45 +163,47 @@
             </template>
 
             <template v-else-if="col.id === 'metadata'">
-              {{ (torrent.metadataPercentComplete ?? 1) < 1 ? `${((torrent.metadataPercentComplete || 0) * 100).toFixed(0)}%` : '—' }}
-            </template>
+              {{ (torrent.metadataPercentComplete ?? 1) < 1 ? `${((torrent.metadataPercentComplete || 0) *
+                100).toFixed(0)}%` : '—' }} </template>
 
-            <template v-else-if="col.id === 'stalled'">
-              <span v-if="torrent.isStalled" class="stalled-tag">{{ t('tableCols.stalled') }}</span>
-              <span v-else class="text-muted">—</span>
-            </template>
+                <template v-else-if="col.id === 'stalled'">
+                  <span v-if="torrent.isStalled" class="stalled-tag">{{ t('tableCols.stalled') }}</span>
+                  <span v-else class="text-muted">—</span>
+                </template>
 
-            <template v-else-if="col.id === 'savePath'">
-              <span :title="torrent.downloadDir">{{ formatDisplayPath(torrent.downloadDir) || '—' }}</span>
-            </template>
+                <template v-else-if="col.id === 'savePath'">
+                  <span :title="torrent.downloadDir">{{ formatDisplayPath(torrent.downloadDir) || '—' }}</span>
+                </template>
 
-            <template v-else-if="col.id === 'labels'">
-              <span :title="torrent.labels?.join(', ')">{{ torrent.labels && torrent.labels.length > 0 ? torrent.labels.join(', ') : '—' }}</span>
-            </template>
+                <template v-else-if="col.id === 'labels'">
+                  <span :title="torrent.labels?.join(', ')">{{ torrent.labels && torrent.labels.length > 0 ?
+                    torrent.labels.join(', ') : '—' }}</span>
+                </template>
 
-            <template v-else-if="col.id === 'hash'">
-              <span :title="torrent.hashString">{{ torrent.hashString || '—' }}</span>
-            </template>
+                <template v-else-if="col.id === 'hash'">
+                  <span :title="torrent.hashString">{{ torrent.hashString || '—' }}</span>
+                </template>
 
-            <template v-else-if="col.id === 'private'">{{ torrent.isPrivate ? '✓' : '—' }}</template>
-            <template v-else-if="col.id === 'recheck'">{{ isChecking(torrent) ? `${((torrent.recheckProgress || 0) * 100).toFixed(1)}%` : '—' }}</template>
-            <template v-else-if="col.id === 'downloadLimit'">{{ formatLimit(torrent.downloadLimited, torrent.downloadLimit) }}</template>
-            <template v-else-if="col.id === 'uploadLimit'">{{ formatLimit(torrent.uploadLimited, torrent.uploadLimit) }}</template>
+                <template v-else-if="col.id === 'private'">{{ torrent.isPrivate ? '✓' : '—' }}</template>
+                <template v-else-if="col.id === 'recheck'">{{ isChecking(torrent) ? `${((torrent.recheckProgress || 0) *
+                  100).toFixed(1)}%` : '—' }}</template>
+                <template v-else-if="col.id === 'downloadLimit'">{{ formatLimit(torrent.downloadLimited,
+                  torrent.downloadLimit) }}</template>
+                <template v-else-if="col.id === 'uploadLimit'">{{ formatLimit(torrent.uploadLimited,
+                  torrent.uploadLimit) }}</template>
 
-            <template v-else-if="col.id === 'error'">
-              <span
-                :class="torrent.errorString || torrent.error !== 0 ? 'text-danger' : 'text-muted'"
-                :title="getFormattedErrorTitle(torrent)"
-              >{{ getFormattedErrorText(torrent) || '—' }}</span>
-            </template>
+                <template v-else-if="col.id === 'error'">
+                  <span :class="torrent.errorString || torrent.error !== 0 ? 'text-danger' : 'text-muted'"
+                    :title="getFormattedErrorTitle(torrent)">{{ getFormattedErrorText(torrent) || '—' }}</span>
+                </template>
 
-            <template v-else-if="col.id === 'comment'">
-              <span :title="torrent.comment">{{ torrent.comment || '—' }}</span>
-            </template>
+                <template v-else-if="col.id === 'comment'">
+                  <span :title="torrent.comment">{{ torrent.comment || '—' }}</span>
+                </template>
 
-            <template v-else-if="col.id === 'creator'">
-              <span :title="torrent.creator">{{ torrent.creator || '—' }}</span>
-            </template>
+                <template v-else-if="col.id === 'creator'">
+                  <span :title="torrent.creator">{{ torrent.creator || '—' }}</span>
+                </template>
           </td>
 
         </tr>
@@ -273,23 +219,15 @@
     </table>
 
     <Teleport to="body">
-      <div
-        class="column-drag-ghost"
-        v-if="dragGhost"
-        :style="{ left: `${dragGhost.x}px`, top: `${dragGhost.y}px` }"
-      >
+      <div class="column-drag-ghost" v-if="dragGhost" :style="{ left: `${dragGhost.x}px`, top: `${dragGhost.y}px` }">
         <FluentIcon name="arrow_upward" />
         <span>{{ dragGhost.label }}</span>
       </div>
     </Teleport>
 
     <!-- 右键上下文菜单 (Fluent Acrylic 风格) -->
-    <div
-      class="fluent-context-menu"
-      v-if="contextMenu.visible"
-      :style="{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }"
-      @click.stop
-    >
+    <div class="fluent-context-menu" v-if="contextMenu.visible"
+      :style="{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }" @click.stop>
       <div class="menu-item" @click="handleAction('start')">
         <FluentIcon name="play_arrow" />
         <span>{{ t('menu.start') }}</span>
@@ -378,12 +316,8 @@
 
     <!-- 表头右键自定义列菜单 -->
     <Teleport to="body">
-      <div
-        class="fluent-dropdown-menu header-col-menu"
-        v-if="headerMenu.open"
-        :style="{ position: 'fixed', top: `${headerMenu.y}px`, left: `${headerMenu.x}px`, zIndex: 9999 }"
-        @click.stop
-      >
+      <div class="fluent-dropdown-menu header-col-menu" v-if="headerMenu.open"
+        :style="{ position: 'fixed', top: `${headerMenu.y}px`, left: `${headerMenu.x}px`, zIndex: 9999 }" @click.stop>
         <div class="cols-menu-header">{{ t('ribbon.colsMenuTitle') }}</div>
         <div class="cols-menu-list">
           <div class="cols-menu-item" v-for="(col, index) in state.columns" :key="col.id">
@@ -392,8 +326,14 @@
               <span>{{ t(col.labelKey) }}</span>
             </label>
             <div class="cols-order-buttons">
-              <button class="cols-order-btn" :disabled="index === 0" @click.stop="moveColumn(index, -1)" :title="t('ribbon.moveColumnUp')"><FluentIcon name="arrow_upward" /></button>
-              <button class="cols-order-btn" :disabled="index === state.columns.length - 1" @click.stop="moveColumn(index, 1)" :title="t('ribbon.moveColumnDown')"><FluentIcon name="arrow_downward" /></button>
+              <button class="cols-order-btn" :disabled="index === 0" @click.stop="moveColumn(index, -1)"
+                :title="t('ribbon.moveColumnUp')">
+                <FluentIcon name="arrow_upward" />
+              </button>
+              <button class="cols-order-btn" :disabled="index === state.columns.length - 1"
+                @click.stop="moveColumn(index, 1)" :title="t('ribbon.moveColumnDown')">
+                <FluentIcon name="arrow_downward" />
+              </button>
             </div>
           </div>
         </div>
@@ -1141,7 +1081,9 @@ function getStatusBadgeClass(item: Torrent): string {
   opacity: 0.45;
 }
 
-.cols-menu-item:hover .cols-order-buttons { opacity: 1; }
+.cols-menu-item:hover .cols-order-buttons {
+  opacity: 1;
+}
 
 .cols-order-btn {
   width: 20px;
@@ -1156,13 +1098,27 @@ function getStatusBadgeClass(item: Torrent): string {
   cursor: pointer;
 }
 
-.cols-order-btn .fluent-icon { font-size: 14px; }
+.cols-order-btn .fluent-icon {
+  font-size: 14px;
+}
 
-.cols-order-btn:hover:not(:disabled) { border-color: var(--fluent-accent); color: var(--fluent-accent); }
-.cols-order-btn:disabled { opacity: 0.25; cursor: default; }
+.cols-order-btn:hover:not(:disabled) {
+  border-color: var(--fluent-accent);
+  color: var(--fluent-accent);
+}
 
-.cols-menu-item:hover { background-color: var(--fluent-bg-hover); }
-.cols-menu-item input[type="checkbox"] { cursor: pointer; }
+.cols-order-btn:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.cols-menu-item:hover {
+  background-color: var(--fluent-bg-hover);
+}
+
+.cols-menu-item input[type="checkbox"] {
+  cursor: pointer;
+}
 
 .sort-indicator {
   font-size: 9px;
@@ -1215,9 +1171,15 @@ function getStatusBadgeClass(item: Torrent): string {
   vertical-align: middle;
 }
 
-.col-queue { width: 44px; text-align: center; }
+.col-queue {
+  width: 44px;
+  text-align: center;
+}
+
 td.col-queue,
-td.col-ratio { font-family: var(--font-mono); }
+td.col-ratio {
+  font-family: var(--font-mono);
+}
 
 /* 队列序号徽标 */
 .queue-cell-badge {
@@ -1342,29 +1304,44 @@ td.col-ratio { font-family: var(--font-mono); }
   transition: width 0.2s;
 }
 
-.fill-active { background-color: var(--fluent-accent); }
-.fill-done { background-color: var(--md-success); }
-.fill-paused { background-color: var(--md-text-disabled); }
-.fill-error { background-color: var(--md-error); }
+.fill-active {
+  background-color: var(--fluent-accent);
+}
+
+.fill-done {
+  background-color: var(--md-success);
+}
+
+.fill-paused {
+  background-color: var(--md-text-disabled);
+}
+
+.fill-error {
+  background-color: var(--md-error);
+}
+
 .fill-checking {
   background-color: var(--md-warning);
-  background-image: linear-gradient(
-    45deg,
-    rgba(255, 255, 255, 0.25) 25%,
-    transparent 25%,
-    transparent 50%,
-    rgba(255, 255, 255, 0.25) 50%,
-    rgba(255, 255, 255, 0.25) 75%,
-    transparent 75%,
-    transparent
-  );
+  background-image: linear-gradient(45deg,
+      rgba(255, 255, 255, 0.25) 25%,
+      transparent 25%,
+      transparent 50%,
+      rgba(255, 255, 255, 0.25) 50%,
+      rgba(255, 255, 255, 0.25) 75%,
+      transparent 75%,
+      transparent);
   background-size: 16px 16px;
   animation: progressStripes 1s linear infinite;
 }
 
 @keyframes progressStripes {
-  from { background-position: 0 0; }
-  to { background-position: 16px 0; }
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: 16px 0;
+  }
 }
 
 .progress-val-text {
@@ -1387,17 +1364,55 @@ td.col-ratio { font-family: var(--font-mono); }
   font-weight: 500;
 }
 
-.badge-download { background-color: rgba(3, 169, 244, 0.12); color: #0288d1; }
-.badge-seed { background-color: rgba(76, 175, 80, 0.12); color: #2e7d32; }
-.badge-idle { background-color: var(--fluent-bg-hover); color: var(--md-text-secondary); }
-.badge-error { background-color: rgba(244, 67, 54, 0.15); color: #c62828; }
-.badge-check { background-color: rgba(255, 152, 0, 0.18); color: #e65100; font-weight: 600; }
-.badge-queued { background-color: rgba(255, 152, 0, 0.15); color: #ef6c00; font-weight: 600; }
-.badge-forced { background-color: rgba(255, 152, 0, 0.18); color: #e65100; font-weight: 600; }
+.badge-download {
+  background-color: rgba(3, 169, 244, 0.12);
+  color: #0288d1;
+}
 
-.down-val { color: #2e7d32; }
-.up-val { color: #ef6c00; }
-.text-muted { color: var(--md-text-secondary); }
+.badge-seed {
+  background-color: rgba(76, 175, 80, 0.12);
+  color: #2e7d32;
+}
+
+.badge-idle {
+  background-color: var(--fluent-bg-hover);
+  color: var(--md-text-secondary);
+}
+
+.badge-error {
+  background-color: rgba(244, 67, 54, 0.15);
+  color: #c62828;
+}
+
+.badge-check {
+  background-color: rgba(255, 152, 0, 0.18);
+  color: #e65100;
+  font-weight: 600;
+}
+
+.badge-queued {
+  background-color: rgba(255, 152, 0, 0.15);
+  color: #ef6c00;
+  font-weight: 600;
+}
+
+.badge-forced {
+  background-color: rgba(255, 152, 0, 0.18);
+  color: #e65100;
+  font-weight: 600;
+}
+
+.down-val {
+  color: #2e7d32;
+}
+
+.up-val {
+  color: #ef6c00;
+}
+
+.text-muted {
+  color: var(--md-text-secondary);
+}
 
 .corrupt-tag {
   color: var(--md-error);

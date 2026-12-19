@@ -1,65 +1,60 @@
 <template>
   <Teleport to="body">
-    <div
-      class="file-backstage"
-      v-if="state.fileMenuOpen"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="t('backstage.title')"
-    >
-        <!-- 左侧 Office 2016 深红导航栏 -->
-        <aside class="backstage-nav">
-          <div class="nav-brand">
-            <TransmissionLogo :size="30" />
-            <div class="brand-titles">
-              <strong>Transmission</strong>
-              <span>{{ state.session?.version || '—' }}</span>
-            </div>
+    <div class="file-backstage" v-if="state.fileMenuOpen" role="dialog" aria-modal="true"
+      :aria-label="t('backstage.title')">
+      <!-- 左侧 Office 2016 深红导航栏 -->
+      <aside class="backstage-nav">
+        <div class="nav-brand">
+          <TransmissionLogo :size="30" />
+          <div class="brand-titles">
+            <strong>Transmission</strong>
+            <span>{{ state.session?.version || '—' }}</span>
           </div>
+        </div>
 
-          <button class="nav-back" :aria-label="t('backstage.back')" @click="closeFileMenu">
-            <FluentIcon name="chevron_left" />
-            <span>{{ t('backstage.back') }}</span>
+        <button class="nav-back" :aria-label="t('backstage.back')" @click="closeFileMenu">
+          <FluentIcon name="chevron_left" />
+          <span>{{ t('backstage.back') }}</span>
+        </button>
+
+        <nav class="nav-items">
+          <button class="nav-item" :class="{ active: activeTab === 'info' }" @click="activeTab = 'info'">
+            <FluentIcon name="info" />
+            <span>{{ t('backstage.info') }}</span>
           </button>
+          <button class="nav-item" :class="{ active: activeTab === 'stats' }" @click="activeTab = 'stats'">
+            <FluentIcon name="insights" />
+            <span>{{ t('backstage.stats') }}</span>
+          </button>
+          <button class="nav-item" :class="{ active: activeTab === 'add' }" @click="activeTab = 'add'">
+            <FluentIcon name="add_circle" />
+            <span>{{ t('backstage.add') }}</span>
+          </button>
+          <button class="nav-item" :class="{ active: activeTab === 'settings' }" @click="activeTab = 'settings'">
+            <FluentIcon name="settings" />
+            <span>{{ t('backstage.settings') }}</span>
+          </button>
+          <button class="nav-item" :class="{ active: activeTab === 'about' }" @click="activeTab = 'about'">
+            <FluentIcon name="info" />
+            <span>{{ t('backstage.about') }}</span>
+          </button>
+        </nav>
+      </aside>
 
-          <nav class="nav-items">
-            <button class="nav-item" :class="{ active: activeTab === 'info' }" @click="activeTab = 'info'">
-              <FluentIcon name="info" />
-              <span>{{ t('backstage.info') }}</span>
-            </button>
-            <button class="nav-item" :class="{ active: activeTab === 'stats' }" @click="activeTab = 'stats'">
-              <FluentIcon name="insights" />
-              <span>{{ t('backstage.stats') }}</span>
-            </button>
-            <button class="nav-item" :class="{ active: activeTab === 'add' }" @click="activeTab = 'add'">
-              <FluentIcon name="add_circle" />
-              <span>{{ t('backstage.add') }}</span>
-            </button>
-            <button class="nav-item" :class="{ active: activeTab === 'settings' }" @click="activeTab = 'settings'">
-              <FluentIcon name="settings" />
-              <span>{{ t('backstage.settings') }}</span>
-            </button>
-            <button class="nav-item" :class="{ active: activeTab === 'about' }" @click="activeTab = 'about'">
-              <FluentIcon name="info" />
-              <span>{{ t('backstage.about') }}</span>
-            </button>
-          </nav>
-        </aside>
+      <!-- 右侧内容区 -->
+      <section class="backstage-main">
+        <header class="backstage-header">
+          <div class="header-titles">
+            <h1>{{ activeTabTitle }}</h1>
+            <p>{{ activeTabSubtitle }}</p>
+          </div>
+          <button class="header-close" @click="closeFileMenu" :title="t('backstage.back')">
+            <FluentIcon name="close" />
+          </button>
+        </header>
 
-        <!-- 右侧内容区 -->
-        <section class="backstage-main">
-          <header class="backstage-header">
-            <div class="header-titles">
-              <h1>{{ activeTabTitle }}</h1>
-              <p>{{ activeTabSubtitle }}</p>
-            </div>
-            <button class="header-close" @click="closeFileMenu" :title="t('backstage.back')">
-              <FluentIcon name="close" />
-            </button>
-          </header>
-
-          <div class="backstage-body" :class="{ 'is-settings': activeTab === 'settings' }">
-            <div class="backstage-page" :key="activeTab" :class="{ 'full-height': activeTab === 'settings' }">
+        <div class="backstage-body" :class="{ 'is-settings': activeTab === 'settings' }">
+          <div class="backstage-page" :key="activeTab" :class="{ 'full-height': activeTab === 'settings' }">
             <!-- 信息 / 仪表盘 -->
             <template v-if="activeTab === 'info'">
               <!-- 异常任务动态告警条 (仅在有错误时呈现，平时安静) -->
@@ -117,12 +112,14 @@
                 <div class="stat-card">
                   <FluentIcon name="bolt" class="stat-icon text-warning" />
                   <span class="stat-label">{{ t('backstage.activeTorrents') }}</span>
-                  <strong class="stat-value">{{ state.stats?.activeTorrentCount ?? counts.downloading + counts.seeding }}</strong>
+                  <strong class="stat-value">{{ state.stats?.activeTorrentCount ?? counts.downloading + counts.seeding
+                    }}</strong>
                 </div>
                 <div class="stat-card">
                   <FluentIcon name="schedule" class="stat-icon text-muted" />
                   <span class="stat-label">{{ t('dialog.activeTime') }}</span>
-                  <strong class="stat-value">{{ formatDuration(state.stats?.['current-stats']?.secondsActive) }}</strong>
+                  <strong class="stat-value">{{ formatDuration(state.stats?.['current-stats']?.secondsActive)
+                    }}</strong>
                 </div>
               </div>
 
@@ -148,7 +145,8 @@
                     </div>
                     <div class="stat-row">
                       <span>{{ t('dialog.ratio') }}</span>
-                      <strong>{{ calcRatio(state.stats?.['current-stats']?.uploadedBytes, state.stats?.['current-stats']?.downloadedBytes) }}</strong>
+                      <strong>{{ calcRatio(state.stats?.['current-stats']?.uploadedBytes,
+                        state.stats?.['current-stats']?.downloadedBytes) }}</strong>
                     </div>
                     <div class="stat-row">
                       <span>{{ t('backstage.filesAdded') }}</span>
@@ -169,7 +167,8 @@
                   <div class="stat-rows">
                     <div class="stat-row">
                       <span>{{ t('backstage.defaultDownloadDir') }}</span>
-                      <strong class="storage-path-text" :title="downloadDir">{{ formatDisplayPath(downloadDir) }}</strong>
+                      <strong class="storage-path-text" :title="downloadDir">{{ formatDisplayPath(downloadDir)
+                        }}</strong>
                     </div>
                     <div class="stat-row">
                       <span>{{ t('backstage.diskFreeSpace') }}</span>
@@ -181,7 +180,8 @@
                     </div>
                     <div class="stat-row">
                       <span>{{ t('backstage.incompleteDir') }}</span>
-                      <strong>{{ state.session?.['incomplete-dir-enabled'] ? t('common.enabled') : t('common.disabled') }}</strong>
+                      <strong>{{ state.session?.['incomplete-dir-enabled'] ? t('common.enabled') : t('common.disabled')
+                        }}</strong>
                     </div>
                   </div>
                   <div class="storage-meter-row" v-if="usedSpacePct !== null">
@@ -206,7 +206,8 @@
                 <div class="panel-head">
                   <div>
                     <h3>{{ t('backstage.chartTitle') }}</h3>
-                    <p>{{ activeTorrentCount > 0 ? t('backstage.activeTorrentsCount', { count: activeTorrentCount }) : t('backstage.noActiveTorrents') }}</p>
+                    <p>{{ activeTorrentCount > 0 ? t('backstage.activeTorrentsCount', { count: activeTorrentCount }) :
+                      t('backstage.noActiveTorrents') }}</p>
                   </div>
                   <FluentIcon name="insights" class="panel-icon text-accent" />
                 </div>
@@ -227,7 +228,8 @@
                     </div>
                     <div class="stat-row">
                       <span>{{ t('dialog.ratio') }}</span>
-                      <strong>{{ calcRatio(state.stats?.['current-stats']?.uploadedBytes, state.stats?.['current-stats']?.downloadedBytes) }}</strong>
+                      <strong>{{ calcRatio(state.stats?.['current-stats']?.uploadedBytes,
+                        state.stats?.['current-stats']?.downloadedBytes) }}</strong>
                     </div>
                     <div class="stat-row">
                       <span>{{ t('dialog.activeTime') }}</span>
@@ -257,7 +259,8 @@
                     </div>
                     <div class="stat-row">
                       <span>{{ t('dialog.ratio') }}</span>
-                      <strong>{{ calcRatio(state.stats?.['cumulative-stats']?.uploadedBytes, state.stats?.['cumulative-stats']?.downloadedBytes) }}</strong>
+                      <strong>{{ calcRatio(state.stats?.['cumulative-stats']?.uploadedBytes,
+                        state.stats?.['cumulative-stats']?.downloadedBytes) }}</strong>
                     </div>
                     <div class="stat-row">
                       <span>{{ t('dialog.activeTime') }}</span>
@@ -312,16 +315,17 @@
                   </div>
                 </div>
 
-                <a class="repo-link" href="https://github.com/Mightnire/transmission-web" target="_blank" rel="noopener noreferrer">
+                <a class="repo-link" href="https://github.com/Mightnire/transmission-web" target="_blank"
+                  rel="noopener noreferrer">
                   <FluentIcon name="link" />
                   <span>{{ t('backstage.openRepo') }}</span>
                 </a>
               </div>
             </template>
-            </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
+    </div>
   </Teleport>
 </template>
 

@@ -38,12 +38,8 @@
             <span>{{ t('props.downLimit') }}</span>
           </label>
           <div class="unit-group">
-            <input
-              type="number"
-              class="num-input"
-              v-model.number="form.downloadLimit"
-              :disabled="!form.downloadLimited"
-            />
+            <input type="number" class="num-input" v-model.number="form.downloadLimit"
+              :disabled="!form.downloadLimited" />
             <span class="unit-label">KB/s</span>
           </div>
         </div>
@@ -54,12 +50,7 @@
             <span>{{ t('props.upLimit') }}</span>
           </label>
           <div class="unit-group">
-            <input
-              type="number"
-              class="num-input"
-              v-model.number="form.uploadLimit"
-              :disabled="!form.uploadLimited"
-            />
+            <input type="number" class="num-input" v-model.number="form.uploadLimit" :disabled="!form.uploadLimited" />
             <span class="unit-label">KB/s</span>
           </div>
         </div>
@@ -111,12 +102,7 @@
         <!-- 3. 标签分类 -->
         <h4 class="sub-title">{{ t('props.labels') }}</h4>
         <div class="form-group">
-          <input
-            type="text"
-            class="text-input"
-            v-model="labelsStr"
-            :placeholder="t('props.labelsPlaceholder')"
-          />
+          <input type="text" class="text-input" v-model="labelsStr" :placeholder="t('props.labelsPlaceholder')" />
         </div>
       </div>
 
@@ -498,7 +484,9 @@ async function saveProps() {
   margin: 10px 0;
 }
 
-.mt-2 { margin-top: 8px; }
+.mt-2 {
+  margin-top: 8px;
+}
 
 /* 移动端响应式适配 */
 @media (max-width: 600px) {

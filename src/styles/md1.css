@@ -101,12 +101,29 @@
 }
 
 /* Global semantic text colors (used by icon captions and toast variants) */
-.text-accent { color: var(--fluent-accent) !important; }
-.text-info { color: var(--md-info) !important; }
-.text-success { color: var(--md-success) !important; }
-.text-warning { color: var(--md-warning) !important; }
-.text-danger { color: var(--md-error) !important; }
-.text-muted { color: var(--md-text-secondary) !important; }
+.text-accent {
+  color: var(--fluent-accent) !important;
+}
+
+.text-info {
+  color: var(--md-info) !important;
+}
+
+.text-success {
+  color: var(--md-success) !important;
+}
+
+.text-warning {
+  color: var(--md-warning) !important;
+}
+
+.text-danger {
+  color: var(--md-error) !important;
+}
+
+.text-muted {
+  color: var(--md-text-secondary) !important;
+}
 
 /* Global Reset */
 * {
@@ -292,13 +309,25 @@ body {
 }
 
 @keyframes mdFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes mdZoomIn {
-  from { transform: scale(0.9); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 /* 嵌入 Backstage 时彻底禁用弹窗缩放放大动画与位移 */
@@ -462,6 +491,7 @@ input[type="radio"]:disabled {
 
 /* 手机端弹窗共用布局。内容独立滚动，底部操作留出安全区。 */
 @media (max-width: 767px) {
+
   body .fluent-dialog-backdrop:has(> .fluent-dialog),
   body .md-dialog-overlay:not(.embedded) {
     height: 100dvh;
@@ -469,8 +499,9 @@ input[type="radio"]:disabled {
     align-items: flex-end;
     z-index: 20500;
   }
-  body .fluent-dialog-backdrop > .fluent-dialog[role="dialog"],
-  body .md-dialog-overlay:not(.embedded) > .md-dialog {
+
+  body .fluent-dialog-backdrop>.fluent-dialog[role="dialog"],
+  body .md-dialog-overlay:not(.embedded)>.md-dialog {
     width: 100%;
     max-width: 100%;
     max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
@@ -479,23 +510,27 @@ input[type="radio"]:disabled {
     border-radius: 14px 14px 0 0;
     overflow: hidden;
   }
-  body .md-dialog-overlay:not(.embedded) > .session-dialog {
+
+  body .md-dialog-overlay:not(.embedded)>.session-dialog {
     max-height: 100dvh;
     border-radius: 0;
     padding-top: env(safe-area-inset-top);
   }
-  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog) > .dialog-header {
+
+  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog)>.dialog-header {
     flex: none;
     height: auto;
     padding: 6px 8px 6px 16px;
     gap: 8px;
   }
-  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog) > .dialog-header button {
+
+  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog)>.dialog-header button {
     flex: 0 0 44px;
     height: 44px;
   }
-  body .fluent-dialog-backdrop .fluent-dialog > .dialog-body,
-  body .md-dialog-overlay:not(.embedded) .md-dialog > .md-dialog-content {
+
+  body .fluent-dialog-backdrop .fluent-dialog>.dialog-body,
+  body .md-dialog-overlay:not(.embedded) .md-dialog>.md-dialog-content {
     min-height: 0;
     max-height: none;
     overflow-y: auto;
@@ -503,13 +538,15 @@ input[type="radio"]:disabled {
     overflow-wrap: anywhere;
     padding: 12px 16px;
   }
-  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog) > :is(.dialog-footer, .chrome-actions-bar, .md-dialog-actions) {
+
+  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog)> :is(.dialog-footer, .chrome-actions-bar, .md-dialog-actions) {
     flex: none;
     flex-wrap: wrap;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     gap: 10px;
   }
-  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog) > :is(.dialog-footer, .chrome-actions-bar, .md-dialog-actions) > button {
+
+  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog)> :is(.dialog-footer, .chrome-actions-bar, .md-dialog-actions)>button {
     justify-content: center;
     flex: 1 1 100px;
     min-width: 0;
@@ -519,17 +556,29 @@ input[type="radio"]:disabled {
     white-space: normal;
     font-size: 14px;
   }
-  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog) :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select) {
+
+  body :is(.fluent-dialog, .md-dialog-overlay:not(.embedded) > .md-dialog) :is(input:not([type=checkbox], [type=radio], [type=file]), textarea, select) {
     min-width: 0;
     max-width: 100%;
     min-height: 40px;
     font-size: 16px;
   }
-  body .fluent-dialog .dialog-body > * { flex-shrink: 0; }
+
+  body .fluent-dialog .dialog-body>* {
+    flex-shrink: 0;
+  }
+
   body .fluent-dialog :is(.mode-radio-group, .tag-input-row),
-  body .md-dialog-overlay:not(.embedded) > .md-dialog :is(.section-title-row, .form-row) { flex-wrap: wrap; gap: 8px; }
+  body .md-dialog-overlay:not(.embedded)>.md-dialog :is(.section-title-row, .form-row) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   body .fluent-dialog :is(.fluent-radio-label, .fluent-check-label, .add-tag-btn),
-  body .md-dialog-overlay:not(.embedded) > .md-dialog .form-check { min-height: 38px; }
+  body .md-dialog-overlay:not(.embedded)>.md-dialog .form-check {
+    min-height: 38px;
+  }
+
   body .props-dialog .header-title-row .md-dialog-title {
     white-space: normal;
     overflow-wrap: anywhere;

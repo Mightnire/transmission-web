@@ -1,54 +1,27 @@
 <template>
   <div class="path-combobox-container" ref="containerRef">
     <div class="path-combobox-input-wrapper">
-      <input
-        ref="inputRef"
-        type="text"
-        class="fluent-input path-combobox-input"
-        :value="modelValue"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        @input="onInput"
-        @focus="openDropdown"
-        @click="openDropdown"
-        @keydown.esc="closeDropdown"
-        @keyup.enter="$emit('enter')"
-      />
-      <button
-        type="button"
-        class="path-combobox-toggle-btn"
-        :class="{ active: isOpen }"
-        :disabled="disabled"
-        @click="toggleDropdown"
-        :title="t('addDialog.selectPath')"
-        tabindex="-1"
-      >
+      <input ref="inputRef" type="text" class="fluent-input path-combobox-input" :value="modelValue"
+        :placeholder="placeholder" :disabled="disabled" @input="onInput" @focus="openDropdown" @click="openDropdown"
+        @keydown.esc="closeDropdown" @keyup.enter="$emit('enter')" />
+      <button type="button" class="path-combobox-toggle-btn" :class="{ active: isOpen }" :disabled="disabled"
+        @click="toggleDropdown" :title="t('addDialog.selectPath')" tabindex="-1">
         <FluentIcon name="expand_more" />
       </button>
     </div>
 
     <!-- 下拉推荐浮层（Teleport 至 body + fixed 定位，彻底规避弹窗/滚动容器 overflow 裁剪） -->
     <Teleport to="body">
-      <div
-        ref="dropdownRef"
-        class="path-combobox-dropdown"
-        :class="{ 'placement-up': placement === 'up' }"
-        :style="dropdownStyle"
-        v-if="isOpen && hasDropdownItems"
-      >
+      <div ref="dropdownRef" class="path-combobox-dropdown" :class="{ 'placement-up': placement === 'up' }"
+        :style="dropdownStyle" v-if="isOpen && hasDropdownItems">
         <!-- 1. 快捷路径（置顶展示） -->
         <div class="dropdown-group" v-if="filteredQuickPaths.length > 0">
           <div class="dropdown-group-header">
             <FluentIcon name="bolt" class="group-icon quick-group-icon" />
             <span>{{ t('addDialog.quickPaths') }}</span>
           </div>
-          <div
-            class="dropdown-item"
-            v-for="(item, idx) in filteredQuickPaths"
-            :key="`quick-${idx}-${item.path}`"
-            :class="{ selected: normalizedModelValue === item.path }"
-            @click="selectItem(item.path)"
-          >
+          <div class="dropdown-item" v-for="(item, idx) in filteredQuickPaths" :key="`quick-${idx}-${item.path}`"
+            :class="{ selected: normalizedModelValue === item.path }" @click="selectItem(item.path)">
             <div class="item-left">
               <FluentIcon name="folder" class="item-icon quick-item-icon" />
               <div class="item-content">
@@ -57,11 +30,8 @@
               </div>
             </div>
             <div class="item-right" v-if="item.freeBytes !== null || item.count">
-              <span
-                class="item-free-space"
-                v-if="item.freeBytes !== null"
-                :title="t('addDialog.freeSpace', { size: formatBytes(item.freeBytes) })"
-              >
+              <span class="item-free-space" v-if="item.freeBytes !== null"
+                :title="t('addDialog.freeSpace', { size: formatBytes(item.freeBytes) })">
                 <FluentIcon name="hard_drive" class="free-space-icon" />
                 <span>{{ formatBytes(item.freeBytes) }}</span>
               </span>
@@ -76,13 +46,8 @@
             <FluentIcon name="history" class="group-icon" />
             <span>{{ t('addDialog.recentDirs') }}</span>
           </div>
-          <div
-            class="dropdown-item"
-            v-for="(item, idx) in filteredRecentDirs"
-            :key="`recent-${idx}-${item.path}`"
-            :class="{ selected: normalizedModelValue === item.path }"
-            @click="selectItem(item.path)"
-          >
+          <div class="dropdown-item" v-for="(item, idx) in filteredRecentDirs" :key="`recent-${idx}-${item.path}`"
+            :class="{ selected: normalizedModelValue === item.path }" @click="selectItem(item.path)">
             <div class="item-left">
               <FluentIcon name="folder" class="item-icon" />
               <div class="item-content">
@@ -100,13 +65,8 @@
             <FluentIcon name="folder_open" class="group-icon" />
             <span>{{ t('addDialog.existingFolderGroups') }}</span>
           </div>
-          <div
-            class="dropdown-item"
-            v-for="(item, idx) in filteredFolderGroups"
-            :key="`group-${idx}-${item.path}`"
-            :class="{ selected: normalizedModelValue === item.path }"
-            @click="selectItem(item.path)"
-          >
+          <div class="dropdown-item" v-for="(item, idx) in filteredFolderGroups" :key="`group-${idx}-${item.path}`"
+            :class="{ selected: normalizedModelValue === item.path }" @click="selectItem(item.path)">
             <div class="item-left">
               <FluentIcon name="folder" class="item-icon" />
               <div class="item-content">
@@ -124,11 +84,8 @@
             <FluentIcon name="settings" class="group-icon" />
             <span>{{ t('addDialog.defaultDir') }}</span>
           </div>
-          <div
-            class="dropdown-item"
-            :class="{ selected: normalizedModelValue === defaultOption.path }"
-            @click="selectItem(defaultOption.path)"
-          >
+          <div class="dropdown-item" :class="{ selected: normalizedModelValue === defaultOption.path }"
+            @click="selectItem(defaultOption.path)">
             <div class="item-left">
               <FluentIcon name="home" class="item-icon" />
               <div class="item-content">

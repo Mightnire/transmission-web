@@ -1,26 +1,14 @@
 <template>
-  <div
-    class="fluent-torrent-card"
-    :class="{ selected: isSelected }"
-    @click="handleCardClick"
-    @pointerdown="beginPress"
-    @pointermove="movePress"
-    @pointerup="cancelPress"
-    @pointercancel="cancelPress"
-    @pointerleave="cancelPress"
-    @contextmenu="onContextMenu"
-  >
+  <div class="fluent-torrent-card" :class="{ selected: isSelected }" @click="handleCardClick" @pointerdown="beginPress"
+    @pointermove="movePress" @pointerup="cancelPress" @pointercancel="cancelPress" @pointerleave="cancelPress"
+    @contextmenu="onContextMenu">
     <!-- 卡片主体内容 -->
     <div class="card-inner">
       <!-- 1. 顶部：选择框 + 种子名称 (居左占满) + 状态小气泡 (统一度量置于最右侧) -->
       <div class="card-header">
         <label class="checkbox-wrapper" @click.stop>
-          <input
-            type="checkbox"
-            class="fluent-checkbox" :aria-label="torrent.name"
-            :checked="isSelected"
-            @change="toggleSelect"
-          />
+          <input type="checkbox" class="fluent-checkbox" :aria-label="torrent.name" :checked="isSelected"
+            @change="toggleSelect" />
         </label>
 
         <div class="torrent-name" :title="torrent.name" role="button" tabindex="0"
@@ -30,27 +18,16 @@
 
         <div class="header-pills">
           <!-- 优先级标签 (仅在非普通优先级时展示) -->
-          <span
-            class="prio-pill prio-high"
-            v-if="torrent.bandwidthPriority === Priority.HIGH"
-            :title="t('props.high')"
-          >
+          <span class="prio-pill prio-high" v-if="torrent.bandwidthPriority === Priority.HIGH" :title="t('props.high')">
             {{ t('props.high') }}
           </span>
-          <span
-            class="prio-pill prio-low"
-            v-if="torrent.bandwidthPriority === Priority.LOW"
-            :title="t('props.low')"
-          >
+          <span class="prio-pill prio-low" v-if="torrent.bandwidthPriority === Priority.LOW" :title="t('props.low')">
             {{ t('props.low') }}
           </span>
 
           <!-- 坏块损耗胶囊 -->
-          <span
-            class="corrupt-pill"
-            v-if="torrent.corruptEver > 0"
-            :title="t('table.corruptTitle', { size: formatBytes(torrent.corruptEver) })"
-          >
+          <span class="corrupt-pill" v-if="torrent.corruptEver > 0"
+            :title="t('table.corruptTitle', { size: formatBytes(torrent.corruptEver) })">
             <FluentIcon name="warning" class="pill-icon" />
             <span>{{ t('common.corrupt') }}: {{ formatBytes(torrent.corruptEver) }}</span>
           </span>
@@ -66,11 +43,7 @@
       <!-- 2. Fluent 进度条 -->
       <div class="progress-container">
         <div class="fluent-progress-track">
-          <div
-            class="fluent-progress-fill"
-            :class="progressBarClass"
-            :style="{ width: `${progressPercent}%` }"
-          ></div>
+          <div class="fluent-progress-fill" :class="progressBarClass" :style="{ width: `${progressPercent}%` }"></div>
         </div>
       </div>
 
@@ -83,7 +56,8 @@
             </span>
             <span v-if="torrent.totalSize > 0" class="metric-divider">·</span>
             <span class="metric-size" v-if="torrent.totalSize > 0">
-              <span class="done-size">{{ formatBytes(torrent.totalSize * torrent.percentDone) }} / </span>{{ formatBytes(torrent.totalSize) }}
+              <span class="done-size">{{ formatBytes(torrent.totalSize * torrent.percentDone) }} / </span>{{
+                formatBytes(torrent.totalSize) }}
             </span>
             <div class="metric-speeds">
               <span class="speed-item speed-down" :class="{ inactive: torrent.rateDownload === 0 }">
@@ -119,44 +93,28 @@
       <!-- 4. 底部快捷操作栏 (Fluent 2 现代微质感按钮) -->
       <div class="card-action-bar" @click.stop>
         <!-- 开始 / 暂停 -->
-        <button
-          class="fluent-pill-btn action-play"
-          :class="{ 'btn-start': isPaused, 'btn-pause': !isPaused }"
-          @click="togglePlay"
-          :title="isPaused ? t('common.start') : t('common.pause')"
-        >
+        <button class="fluent-pill-btn action-play" :class="{ 'btn-start': isPaused, 'btn-pause': !isPaused }"
+          @click="togglePlay" :title="isPaused ? t('common.start') : t('common.pause')">
           <FluentIcon :name="isPaused ? 'play_arrow' : 'pause'" class="btn-icon" />
           <span>{{ isPaused ? t('common.start') : t('common.pause') }}</span>
         </button>
 
         <!-- 查看详情 (打开底栏 Bottom Sheet) -->
-        <button
-          class="fluent-pill-btn"
-          @click="openDetail"
-          :title="t('common.details')"
-        >
+        <button class="fluent-pill-btn" @click="openDetail" :title="t('common.details')">
           <FluentIcon name="info" class="btn-icon" />
           <span>{{ t('common.details') }}</span>
         </button>
 
         <!-- 任务属性 -->
-        <button
-          class="fluent-pill-btn"
-          :class="{ 'btn-custom-props': hasCustomSettings(torrent) }"
-          @click="openProps"
-          :title="hasCustomSettings(torrent) ? `${t('ribbon.tabs.torrentProps')}\n${getCustomSettingsSummary(torrent)}` : t('ribbon.tabs.torrentProps')"
-        >
+        <button class="fluent-pill-btn" :class="{ 'btn-custom-props': hasCustomSettings(torrent) }" @click="openProps"
+          :title="hasCustomSettings(torrent) ? `${t('ribbon.tabs.torrentProps')}\n${getCustomSettingsSummary(torrent)}` : t('ribbon.tabs.torrentProps')">
           <FluentIcon name="tune" class="btn-icon" />
           <span>{{ t('common.properties') }}</span>
           <span class="custom-badge-dot" v-if="hasCustomSettings(torrent)"></span>
         </button>
 
         <!-- 删除按钮 -->
-        <button
-          class="fluent-pill-btn btn-danger"
-          @click="removeTorrent"
-          :title="t('common.delete')"
-        >
+        <button class="fluent-pill-btn btn-danger" @click="removeTorrent" :title="t('common.delete')">
           <FluentIcon name="delete_outline" class="btn-icon" />
         </button>
       </div>
@@ -275,7 +233,7 @@ function beginPress(event: PointerEvent) {
   cancelPress();
   longPressed = false;
   if (window.innerWidth >= 768 || !event.isPrimary || event.button !== 0 ||
-      (event.target as Element).closest('label, button')) return;
+    (event.target as Element).closest('label, button')) return;
   startX = event.clientX;
   startY = event.clientY;
   pressTimer = window.setTimeout(() => {
@@ -789,10 +747,12 @@ function removeTorrent() {
     box-shadow: none;
     -webkit-touch-callout: none;
   }
+
   .fluent-torrent-card.selected {
     background: rgba(0, 120, 212, 0.10);
     box-shadow: inset 3px 0 var(--fluent-accent);
   }
+
   .card-inner {
     padding: 8px 14px 10px;
     display: grid;
@@ -800,7 +760,14 @@ function removeTorrent() {
     align-items: center;
     gap: 4px 8px;
   }
-  .card-header, .metrics-block, .metric-row, .metric-group-left { display: contents; }
+
+  .card-header,
+  .metrics-block,
+  .metric-row,
+  .metric-group-left {
+    display: contents;
+  }
+
   .checkbox-wrapper {
     grid-area: 1 / 1;
     width: 42px;
@@ -808,6 +775,7 @@ function removeTorrent() {
     margin-left: -12px;
     justify-content: center;
   }
+
   .torrent-name {
     grid-area: 1 / 1 / 2 / -1;
     margin-left: 32px;
@@ -819,10 +787,25 @@ function removeTorrent() {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
-  .progress-container { grid-area: 2 / 1 / 3 / -1; margin: 0 0 2px; }
-  .fluent-progress-track { border: 0; height: 3px; }
-  .fill-success { background: var(--md-success); }
-  [data-theme="dark"] .fill-success { background: #6acb92; }
+
+  .progress-container {
+    grid-area: 2 / 1 / 3 / -1;
+    margin: 0 0 2px;
+  }
+
+  .fluent-progress-track {
+    border: 0;
+    height: 3px;
+  }
+
+  .fill-success {
+    background: var(--md-success);
+  }
+
+  [data-theme="dark"] .fill-success {
+    background: #6acb92;
+  }
+
   .header-pills {
     grid-area: 3 / 1;
     margin-left: 0;
@@ -830,12 +813,41 @@ function removeTorrent() {
     justify-content: flex-start;
     gap: 2px 6px;
   }
-  .status-pill { order: -1; padding: 0; background: transparent; }
-  .status-pill:not(.pill-error), .speed-item { color: var(--md-text-secondary); }
-  .card-action-bar, .metric-divider, .done-size { display: none; }
-  .metric-pct { grid-area: 3 / 3; text-align: right; }
-  .metric-size { grid-area: 3 / 2; text-align: right; }
-  .metric-speeds { grid-area: 4 / 1; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; }
+
+  .status-pill {
+    order: -1;
+    padding: 0;
+    background: transparent;
+  }
+
+  .status-pill:not(.pill-error),
+  .speed-item {
+    color: var(--md-text-secondary);
+  }
+
+  .card-action-bar,
+  .metric-divider,
+  .done-size {
+    display: none;
+  }
+
+  .metric-pct {
+    grid-area: 3 / 3;
+    text-align: right;
+  }
+
+  .metric-size {
+    grid-area: 3 / 2;
+    text-align: right;
+  }
+
+  .metric-speeds {
+    grid-area: 4 / 1;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 12px;
+  }
+
   .metric-group-right {
     grid-area: 4 / 2 / 5 / -1;
     flex-wrap: wrap;
@@ -844,7 +856,15 @@ function removeTorrent() {
     gap: 2px 8px;
     font-size: 12px;
   }
-  .error-notice { grid-column: 1 / -1; margin: 0; }
-  .error-text { white-space: normal; overflow-wrap: anywhere; }
+
+  .error-notice {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .error-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 </style>

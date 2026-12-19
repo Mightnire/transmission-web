@@ -1,10 +1,6 @@
 <template>
-  <div
-    class="md-dialog-overlay"
-    :class="{ embedded: props.embedded }"
-    v-if="props.embedded || state.addDialogOpen"
-    @click.self="!props.embedded && (state.addDialogOpen = false)"
-  >
+  <div class="md-dialog-overlay" :class="{ embedded: props.embedded }" v-if="props.embedded || state.addDialogOpen"
+    @click.self="!props.embedded && (state.addDialogOpen = false)">
     <div class="md-dialog add-dialog" :class="{ 'embedded-card': props.embedded }">
       <!-- 弹窗模式头部 -->
       <div class="dialog-header" v-if="!props.embedded">
@@ -32,12 +28,8 @@
           </div>
 
           <div class="form-group">
-            <textarea
-              class="fluent-textarea multi-link-textarea"
-              rows="3"
-              :placeholder="t('addDialog.magnetPlaceholderMulti')"
-              v-model="magnetUrl"
-            ></textarea>
+            <textarea class="fluent-textarea multi-link-textarea" rows="3"
+              :placeholder="t('addDialog.magnetPlaceholderMulti')" v-model="magnetUrl"></textarea>
           </div>
 
           <!-- 分割线 -->
@@ -55,33 +47,17 @@
               <span class="section-badge" v-if="selectedFiles.length > 0">
                 {{ t('addDialog.filesSelected', { count: selectedFiles.length }) }}
               </span>
-              <button
-                type="button"
-                class="clear-files-btn"
-                v-if="selectedFiles.length > 0"
-                @click.stop="clearAllFiles"
-              >
+              <button type="button" class="clear-files-btn" v-if="selectedFiles.length > 0" @click.stop="clearAllFiles">
                 {{ t('addDialog.clearAll') }}
               </button>
             </div>
           </div>
 
-          <div
-            class="file-drop-zone"
-            :class="{ active: isDragging, 'has-file': selectedFiles.length > 0 }"
-            @dragover.prevent="isDragging = true"
-            @dragleave.prevent="isDragging = false"
-            @drop.prevent="handleDrop"
-            @click="fileInputRef?.click()"
-          >
-            <input
-              type="file"
-              ref="fileInputRef"
-              style="display: none;"
-              accept=".torrent"
-              multiple
-              @change="handleFileChange"
-            />
+          <div class="file-drop-zone" :class="{ active: isDragging, 'has-file': selectedFiles.length > 0 }"
+            @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="handleDrop"
+            @click="fileInputRef?.click()">
+            <input type="file" ref="fileInputRef" style="display: none;" accept=".torrent" multiple
+              @change="handleFileChange" />
             <FluentIcon :name="selectedFiles.length > 0 ? 'check_circle' : 'cloud_upload'" class="upload-icon" />
             <span class="upload-tip">
               {{ t('addDialog.dragTip') }}
@@ -94,12 +70,8 @@
               <FluentIcon name="description" class="file-chip-icon" />
               <span class="file-chip-name" :title="file.name">{{ file.name }}</span>
               <span class="file-chip-size">{{ formatBytes(file.size) }}</span>
-              <button
-                type="button"
-                class="file-chip-remove"
-                @click.stop="removeFile(file.id)"
-                :title="t('common.delete')"
-              >
+              <button type="button" class="file-chip-remove" @click.stop="removeFile(file.id)"
+                :title="t('common.delete')">
                 <FluentIcon name="close" />
               </button>
             </div>
@@ -116,14 +88,9 @@
           </div>
 
           <div class="form-group">
-            <PathCombobox
-              v-model="downloadDir"
-              :placeholder="state.session?.['download-dir'] || '/media/AiDisk_a1/Downloads'"
-              :showRecentDirs="true"
-              :showDefaultDir="true"
-              :fullWidthDropdown="true"
-              @select="updateFreeSpace"
-            />
+            <PathCombobox v-model="downloadDir"
+              :placeholder="state.session?.['download-dir'] || '/media/AiDisk_a1/Downloads'" :showRecentDirs="true"
+              :showDefaultDir="true" :fullWidthDropdown="true" @select="updateFreeSpace" />
 
             <div class="dir-free-space" v-if="freeSpaceBytes !== null">
               <FluentIcon name="hard_drive" style="font-size: 13px;" />
@@ -139,18 +106,11 @@
       </div>
 
       <div class="md-dialog-actions" :class="{ 'embedded-actions': props.embedded }">
-        <button
-          class="md-btn md-btn-flat"
-          @click="props.embedded ? emit('done') : (state.addDialogOpen = false)"
-          :disabled="isSubmitting"
-        >
+        <button class="md-btn md-btn-flat" @click="props.embedded ? emit('done') : (state.addDialogOpen = false)"
+          :disabled="isSubmitting">
           {{ t('common.cancel') }}
         </button>
-        <button
-          class="md-btn md-btn-raised primary-submit-btn"
-          :disabled="!canSubmit || isSubmitting"
-          @click="submit"
-        >
+        <button class="md-btn md-btn-raised primary-submit-btn" :disabled="!canSubmit || isSubmitting" @click="submit">
           <FluentIcon name="sync" class="spin-icon" v-if="isSubmitting" />
           <FluentIcon name="add" v-else />
           <span>{{ totalCount > 1 ? t('addDialog.submitBatch', { count: totalCount }) : t('addDialog.submit') }}</span>
@@ -665,8 +625,13 @@ async function submit() {
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 嵌入 Backstage 时的现代优雅样式 */

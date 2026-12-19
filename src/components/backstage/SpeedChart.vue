@@ -12,7 +12,8 @@
     </div>
 
     <div class="chart-canvas-wrap" ref="chartWrap">
-      <svg class="chart-svg" :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" role="img" :aria-label="t('backstage.chartTitle')">
+      <svg class="chart-svg" :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="none" role="img"
+        :aria-label="t('backstage.chartTitle')">
         <defs>
           <linearGradient id="speedDownFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#0078d4" stop-opacity="0.28" />

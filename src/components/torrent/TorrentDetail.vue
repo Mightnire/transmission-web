@@ -1,25 +1,16 @@
 <template>
   <!-- 移动端底面板半透明遮罩 (Teleport 到 body) -->
   <Teleport to="body">
-    <div
-      class="mobile-detail-backdrop"
-      v-if="state.detailOpen && activeTorrent"
-      @click="closeDetail"
-    ></div>
+    <div class="mobile-detail-backdrop" v-if="state.detailOpen && activeTorrent" @click="closeDetail"></div>
   </Teleport>
 
-  <div
-    class="desktop-detail-dock"
-    :class="{ 'detail-expanded': isDetailExpanded }"
-    :style="{ '--detail-height': `${state.detailHeight}px` }"
-    v-if="state.detailOpen && activeTorrent"
-  >
+  <div class="desktop-detail-dock" :class="{ 'detail-expanded': isDetailExpanded }"
+    :style="{ '--detail-height': `${state.detailHeight}px` }" v-if="state.detailOpen && activeTorrent">
     <!-- 桌面端拖拽调整高度手柄 -->
     <div class="dock-resize-handle" @mousedown.prevent="startResize" :title="t('detail.resizeHint')"></div>
 
     <!-- 移动端顶部滑动手柄条 -->
-    <div class="sheet-drag-handle-bar mobile-only"
-      @touchstart="dragY = $event.touches[0].clientY"
+    <div class="sheet-drag-handle-bar mobile-only" @touchstart="dragY = $event.touches[0].clientY"
       @touchend="finishDrag" @touchcancel="dragY = null">
       <div class="sheet-drag-handle"></div>
     </div>
@@ -27,13 +18,16 @@
     <!-- 面板顶部控制与标题 -->
     <div class="dock-header">
       <div class="dock-title-block">
-        <FluentIcon :name="activeTorrent.error !== 0 ? 'error' : 'info'" class="info-icon" :class="{ 'error-icon-red': activeTorrent.error !== 0 }" />
+        <FluentIcon :name="activeTorrent.error !== 0 ? 'error' : 'info'" class="info-icon"
+          :class="{ 'error-icon-red': activeTorrent.error !== 0 }" />
         <span class="dock-name" :title="activeTorrent.name">{{ activeTorrent.name }}</span>
         <span class="dock-error-badge" v-if="activeTorrent.error !== 0">
           {{ getErrorCategoryTitle(activeTorrent.error) }}
         </span>
         <span class="dock-meta" v-if="activeTorrent.status === 2 || activeTorrent.status === 1">
-          <span style="color: #e65100; font-weight: 600;">{{ t('detail.checking', { pct: ((activeTorrent.recheckProgress || 0) * 100).toFixed(1) }) }}</span> · 
+          <span style="color: #e65100; font-weight: 600;">{{ t('detail.checking', {
+            pct: ((activeTorrent.recheckProgress
+              || 0) * 100).toFixed(1) }) }}</span> ·
           {{ t('detail.doneSize', {
             done: formatBytes((activeTorrent.totalSize || 0) * (activeTorrent.percentDone || 0)),
             total: formatBytes(activeTorrent.totalSize || 0)
@@ -50,11 +44,8 @@
 
       <div class="dock-actions">
         <!-- 展开 / 收起高度 -->
-        <button
-          class="dock-btn"
-          @click="toggleHeight"
-          :title="isDetailExpanded ? t('detail.collapsePanel') : t('detail.expandPanel')"
-        >
+        <button class="dock-btn" @click="toggleHeight"
+          :title="isDetailExpanded ? t('detail.collapsePanel') : t('detail.expandPanel')">
           <FluentIcon :name="isDetailExpanded ? 'expand_more' : 'expand_less'" />
         </button>
         <button class="dock-btn" @click="closeDetail" :title="t('detail.close')">
@@ -65,50 +56,30 @@
 
     <!-- 标签页栏 (BiglyBT 风格多标签) -->
     <div class="dock-tabs">
-      <button
-        class="tab-item"
-        :class="{ active: currentTab === 'general' }"
-        @click="currentTab = 'general'"
-      >
+      <button class="tab-item" :class="{ active: currentTab === 'general' }" @click="currentTab = 'general'">
         <FluentIcon name="dashboard" class="tab-icon" />
         <span>{{ t('detail.tabs.general') }}</span>
       </button>
 
-      <button
-        class="tab-item"
-        :class="{ active: currentTab === 'files' }"
-        @click="currentTab = 'files'"
-      >
+      <button class="tab-item" :class="{ active: currentTab === 'files' }" @click="currentTab = 'files'">
         <FluentIcon name="folder" class="tab-icon" />
         <span>{{ t('detail.tabs.files') }}</span>
         <span class="tab-badge" v-if="activeTorrent.files">({{ activeTorrent.files.length }})</span>
       </button>
 
-      <button
-        class="tab-item"
-        :class="{ active: currentTab === 'pieces' }"
-        @click="currentTab = 'pieces'"
-      >
+      <button class="tab-item" :class="{ active: currentTab === 'pieces' }" @click="currentTab = 'pieces'">
         <FluentIcon name="table_chart" class="tab-icon" />
         <span>{{ t('detail.tabs.pieces') }}</span>
         <span class="tab-badge" v-if="activeTorrent.pieceCount">({{ activeTorrent.pieceCount }})</span>
       </button>
 
-      <button
-        class="tab-item"
-        :class="{ active: currentTab === 'peers' }"
-        @click="currentTab = 'peers'"
-      >
+      <button class="tab-item" :class="{ active: currentTab === 'peers' }" @click="currentTab = 'peers'">
         <FluentIcon name="people" class="tab-icon" />
         <span>{{ t('detail.tabs.peers') }}</span>
         <span class="tab-badge" v-if="activeTorrent.peers">({{ activeTorrent.peers.length }})</span>
       </button>
 
-      <button
-        class="tab-item"
-        :class="{ active: currentTab === 'trackers' }"
-        @click="currentTab = 'trackers'"
-      >
+      <button class="tab-item" :class="{ active: currentTab === 'trackers' }" @click="currentTab = 'trackers'">
         <FluentIcon name="alt_route" class="tab-icon" />
         <span>{{ t('detail.tabs.trackers') }}</span>
         <span class="tab-badge" v-if="activeTorrent.trackerStats">({{ activeTorrent.trackerStats.length }})</span>
@@ -125,10 +96,12 @@
             <span class="banner-code" v-if="activeTorrent.error">(Code {{ activeTorrent.error }})</span>
           </div>
           <div class="banner-msg">{{ formattedTorrentError.message }}</div>
-          <div class="banner-raw" v-if="formattedTorrentError.raw && formattedTorrentError.raw !== formattedTorrentError.message">
+          <div class="banner-raw"
+            v-if="formattedTorrentError.raw && formattedTorrentError.raw !== formattedTorrentError.message">
             <span class="banner-raw-label">{{ t('detail.errorAlert.rawMessage') }}</span>
             <code class="banner-raw-code">{{ formattedTorrentError.raw }}</code>
-            <span class="banner-truncated" v-if="formattedTorrentError.isTruncated">{{ t('detail.errorAlert.truncatedHint') }}</span>
+            <span class="banner-truncated" v-if="formattedTorrentError.isTruncated">{{
+              t('detail.errorAlert.truncatedHint') }}</span>
           </div>
           <div class="banner-help" v-if="formattedTorrentError.help">
             {{ formattedTorrentError.help }}
@@ -136,30 +109,18 @@
         </div>
       </div>
       <div class="banner-actions" v-if="formattedTorrentError.suggestedActions.length > 0">
-        <button
-          v-if="formattedTorrentError.suggestedActions.includes('reannounce')"
-          class="banner-action-btn"
-          @click="askMorePeers"
-          :title="t('detail.errorAlert.reannounceBtn')"
-        >
+        <button v-if="formattedTorrentError.suggestedActions.includes('reannounce')" class="banner-action-btn"
+          @click="askMorePeers" :title="t('detail.errorAlert.reannounceBtn')">
           <FluentIcon name="sync" />
           <span>{{ t('detail.errorAlert.reannounceBtn') }}</span>
         </button>
-        <button
-          v-if="formattedTorrentError.suggestedActions.includes('verify')"
-          class="banner-action-btn"
-          @click="handleVerifyTorrent"
-          :title="t('detail.errorAlert.verifyBtn')"
-        >
+        <button v-if="formattedTorrentError.suggestedActions.includes('verify')" class="banner-action-btn"
+          @click="handleVerifyTorrent" :title="t('detail.errorAlert.verifyBtn')">
           <FluentIcon name="refresh" />
           <span>{{ t('detail.errorAlert.verifyBtn') }}</span>
         </button>
-        <button
-          v-if="formattedTorrentError.suggestedActions.includes('setLocation')"
-          class="banner-action-btn"
-          @click="handleSetLocation"
-          :title="t('detail.errorAlert.setLocationBtn')"
-        >
+        <button v-if="formattedTorrentError.suggestedActions.includes('setLocation')" class="banner-action-btn"
+          @click="handleSetLocation" :title="t('detail.errorAlert.setLocationBtn')">
           <FluentIcon name="folder_open" />
           <span>{{ t('detail.errorAlert.setLocationBtn') }}</span>
         </button>
@@ -179,8 +140,10 @@
               <span class="value font-bold">{{ ((activeTorrent.percentDone || 0) * 100).toFixed(1) }}%</span>
             </div>
             <div class="info-row" v-if="activeTorrent.status === 2">
-              <span class="label" style="color: #e65100; font-weight: 600;">{{ t('detail.general.checkProgress') }}</span>
-              <span class="value font-bold" style="color: #e65100;">{{ ((activeTorrent.recheckProgress || 0) * 100).toFixed(1) }}%</span>
+              <span class="label" style="color: #e65100; font-weight: 600;">{{ t('detail.general.checkProgress')
+                }}</span>
+              <span class="value font-bold" style="color: #e65100;">{{ ((activeTorrent.recheckProgress || 0) *
+                100).toFixed(1) }}%</span>
             </div>
             <div class="info-row">
               <span class="label">{{ t('detail.general.haveValid') }}</span>
@@ -211,7 +174,8 @@
             <div class="card-title">{{ t('detail.general.info') }}</div>
             <div class="info-row">
               <span class="label">{{ t('detail.general.savePath') }}</span>
-              <span class="value selectable" :title="activeTorrent.downloadDir">{{ formatDisplayPath(activeTorrent.downloadDir) }}</span>
+              <span class="value selectable" :title="activeTorrent.downloadDir">{{
+                formatDisplayPath(activeTorrent.downloadDir) }}</span>
             </div>
             <div class="info-row">
               <span class="label">{{ t('detail.general.hash') }}</span>
@@ -226,7 +190,9 @@
             </div>
             <div class="info-row" v-if="activeTorrent.pieceCount">
               <span class="label">{{ t('detail.general.pieces') }}</span>
-              <span class="value">{{ t('detail.general.piecesUnit', { count: activeTorrent.pieceCount, size: formatBytes(activeTorrent.pieceSize) }) }}</span>
+              <span class="value">{{ t('detail.general.piecesUnit', {
+                count: activeTorrent.pieceCount, size:
+                  formatBytes(activeTorrent.pieceSize) }) }}</span>
             </div>
             <div class="info-row" v-if="activeTorrent.creator">
               <span class="label">{{ t('detail.general.creator') }}</span>
@@ -239,11 +205,7 @@
             <div class="info-row tags-info-row">
               <span class="label">{{ t('detail.general.labels') }}</span>
               <div class="detail-tags-list" v-if="activeTorrent.labels && activeTorrent.labels.length > 0">
-                <span
-                  v-for="tag in activeTorrent.labels"
-                  :key="tag"
-                  class="detail-tag-chip"
-                >
+                <span v-for="tag in activeTorrent.labels" :key="tag" class="detail-tag-chip">
                   <span>{{ tag }}</span>
                 </span>
               </div>
@@ -264,11 +226,13 @@
             </div>
             <div class="info-row">
               <span class="label">{{ t('detail.general.downLimit') }}</span>
-              <span class="value">{{ activeTorrent.downloadLimited ? `${activeTorrent.downloadLimit} KB/s` : t('detail.general.unlimited') }}</span>
+              <span class="value">{{ activeTorrent.downloadLimited ? `${activeTorrent.downloadLimit} KB/s` :
+                t('detail.general.unlimited') }}</span>
             </div>
             <div class="info-row">
               <span class="label">{{ t('detail.general.upLimit') }}</span>
-              <span class="value">{{ activeTorrent.uploadLimited ? `${activeTorrent.uploadLimit} KB/s` : t('detail.general.unlimited') }}</span>
+              <span class="value">{{ activeTorrent.uploadLimited ? `${activeTorrent.uploadLimit} KB/s` :
+                t('detail.general.unlimited') }}</span>
             </div>
             <div class="info-row">
               <span class="label">{{ t('detail.general.priority') }}</span>
@@ -285,7 +249,8 @@
             </div>
             <div class="info-row">
               <span class="label">{{ t('detail.general.privateTorrent') }}</span>
-              <span class="value">{{ activeTorrent.isPrivate ? t('detail.general.yes') : t('detail.general.no') }}</span>
+              <span class="value">{{ activeTorrent.isPrivate ? t('detail.general.yes') : t('detail.general.no')
+                }}</span>
             </div>
             <div class="info-row">
               <span class="label">{{ t('detail.general.stalled') }}</span>
@@ -323,7 +288,8 @@
             </div>
             <div class="info-row" v-if="activeTorrent.torrentFile">
               <span class="label">{{ t('detail.general.torrentFile') }}</span>
-              <span class="value selectable path-value" :title="activeTorrent.torrentFile">{{ activeTorrent.torrentFile }}</span>
+              <span class="value selectable path-value" :title="activeTorrent.torrentFile">{{ activeTorrent.torrentFile
+                }}</span>
             </div>
           </div>
         </div>
@@ -331,12 +297,8 @@
 
       <!-- 2. 文件列表 (Files) -->
       <div v-else-if="currentTab === 'files'" class="tab-pane files-pane">
-        <FileTree
-          v-if="activeTorrent.files && activeTorrent.fileStats"
-          :torrentId="activeTorrent.id"
-          :files="activeTorrent.files"
-          :fileStats="activeTorrent.fileStats"
-        />
+        <FileTree v-if="activeTorrent.files && activeTorrent.fileStats" :torrentId="activeTorrent.id"
+          :files="activeTorrent.files" :fileStats="activeTorrent.fileStats" />
         <div class="empty-hint" v-else>
           <FluentIcon name="hourglass_empty" />
           <p>{{ t('detail.files.loading') }}</p>
@@ -345,18 +307,14 @@
 
       <!-- 3. 区块映射 (Piece Map，类似 BiglyBT) -->
       <div v-else-if="currentTab === 'pieces'" class="tab-pane pieces-pane">
-        <PieceMap
-          :pieces="activeTorrent.pieces"
-          :availability="activeTorrent.availability"
-          :pieceCount="activeTorrent.pieceCount"
-          :pieceSize="activeTorrent.pieceSize"
-          :files="activeTorrent.files"
-        />
+        <PieceMap :pieces="activeTorrent.pieces" :availability="activeTorrent.availability"
+          :pieceCount="activeTorrent.pieceCount" :pieceSize="activeTorrent.pieceSize" :files="activeTorrent.files" />
       </div>
 
       <!-- 4. 节点列表 (Peers) -->
       <div v-else-if="currentTab === 'peers'" class="tab-pane peers-pane">
-        <div class="peer-source-bar" v-if="activeTorrent.peersFrom && (peerSources.length > 0 || activeTorrent.webseeds?.length)">
+        <div class="peer-source-bar"
+          v-if="activeTorrent.peersFrom && (peerSources.length > 0 || activeTorrent.webseeds?.length)">
           <span class="peer-source-label">{{ t('detail.peers.sources') }}</span>
           <span class="peer-source-chip" v-for="source in peerSources" :key="source.label">
             <i :style="{ backgroundColor: source.color }"></i>{{ source.label }}
@@ -423,8 +381,10 @@
               <td>{{ peer.clientName || t('detail.peers.unknownClient') }}</td>
               <td class="down-val">{{ peer.rateToClient > 0 ? formatSpeed(peer.rateToClient) : '—' }}</td>
               <td class="up-val">{{ peer.rateToPeer > 0 ? formatSpeed(peer.rateToPeer) : '—' }}</td>
-              <td v-if="peerHasByteStats">{{ peer.bytesToClient !== undefined ? formatBytes(peer.bytesToClient) : '—' }}</td>
-              <td v-if="peerHasByteStats">{{ peer.bytesToPeer !== undefined ? formatBytes(peer.bytesToPeer) : '—' }}</td>
+              <td v-if="peerHasByteStats">{{ peer.bytesToClient !== undefined ? formatBytes(peer.bytesToClient) : '—' }}
+              </td>
+              <td v-if="peerHasByteStats">{{ peer.bytesToPeer !== undefined ? formatBytes(peer.bytesToPeer) : '—' }}
+              </td>
               <td>{{ peer.isEncrypted ? t('detail.peers.encrypted') : '—' }}</td>
               <td>{{ peer.isIncoming ? t('detail.peers.incoming') : t('detail.peers.outgoing') }}</td>
               <td>{{ (peer.progress * 100).toFixed(1) }}%</td>
@@ -475,26 +435,18 @@
               <td class="selectable font-sm">{{ tr.announce }}</td>
               <td>
                 <div class="tracker-status-stack">
-                  <span
-                    class="tracker-res-badge"
-                    :class="trackerStatusClass(tr.lastAnnounceResult, tr.hasAnnounced)"
-                    :title="trackerStatusTooltip(tr.lastAnnounceResult, tr.hasAnnounced)"
-                  >
+                  <span class="tracker-res-badge" :class="trackerStatusClass(tr.lastAnnounceResult, tr.hasAnnounced)"
+                    :title="trackerStatusTooltip(tr.lastAnnounceResult, tr.hasAnnounced)">
                     {{ trackerStatusLabel(tr.lastAnnounceResult, tr.hasAnnounced) }}
                   </span>
-                  <span
-                    v-if="trackerHintText(tr.lastAnnounceResult)"
-                    class="tracker-hint-text"
-                  >
+                  <span v-if="trackerHintText(tr.lastAnnounceResult)" class="tracker-hint-text">
                     {{ trackerHintText(tr.lastAnnounceResult) }}
                   </span>
-                  <span
-                    v-if="hasScrapeError(tr)"
-                    class="tracker-res-badge tracker-scrape-badge"
-                    :class="trackerStatusClass(tr.lastScrapeResult, tr.hasScraped)"
-                    :title="tr.lastScrapeResult || ''"
-                  >
-                    {{ t('trackerStatus.scrapeFailed', { status: trackerStatusLabel(tr.lastScrapeResult, tr.hasScraped) }) }}
+                  <span v-if="hasScrapeError(tr)" class="tracker-res-badge tracker-scrape-badge"
+                    :class="trackerStatusClass(tr.lastScrapeResult, tr.hasScraped)" :title="tr.lastScrapeResult || ''">
+                    {{ t('trackerStatus.scrapeFailed', {
+                      status: trackerStatusLabel(tr.lastScrapeResult, tr.hasScraped)
+                    }) }}
                   </span>
                 </div>
               </td>
@@ -526,14 +478,8 @@
             </span>
           </div>
           <div class="webseed-list">
-            <a
-              v-for="url in activeTorrent.webseeds"
-              :key="url"
-              :href="url"
-              target="_blank"
-              rel="noreferrer noopener"
-              :title="url"
-            >{{ url }}</a>
+            <a v-for="url in activeTorrent.webseeds" :key="url" :href="url" target="_blank" rel="noreferrer noopener"
+              :title="url">{{ url }}</a>
           </div>
         </div>
       </div>
@@ -1419,8 +1365,15 @@ function handleSetLocation() {
   background-color: var(--fluent-bg-hover);
 }
 
-.down-val { color: #2e7d32; font-family: var(--font-mono); }
-.up-val { color: #ef6c00; font-family: var(--font-mono); }
+.down-val {
+  color: #2e7d32;
+  font-family: var(--font-mono);
+}
+
+.up-val {
+  color: #ef6c00;
+  font-family: var(--font-mono);
+}
 
 .tracker-res-badge {
   display: inline-block;
@@ -1514,7 +1467,7 @@ function handleSetLocation() {
   color: var(--md-text-primary);
 }
 
-.webseed-head > span {
+.webseed-head>span {
   font-size: 10px;
   color: var(--md-text-secondary);
 }
@@ -1580,8 +1533,13 @@ function handleSetLocation() {
 }
 
 @keyframes backdropFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .sheet-drag-handle-bar {
@@ -1639,8 +1597,13 @@ function handleSetLocation() {
   }
 
   @keyframes sheetSlideUp {
-    from { transform: translateY(100%); }
-    to { transform: translateY(0); }
+    from {
+      transform: translateY(100%);
+    }
+
+    to {
+      transform: translateY(0);
+    }
   }
 
   .sheet-drag-handle-bar {
@@ -1665,7 +1628,12 @@ function handleSetLocation() {
     gap: 4px;
     white-space: normal;
   }
-  .dock-title-block .info-icon, .dock-error-badge { display: none; }
+
+  .dock-title-block .info-icon,
+  .dock-error-badge {
+    display: none;
+  }
+
   .dock-name {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -1675,11 +1643,31 @@ function handleSetLocation() {
     line-height: 1.4;
     max-width: none;
   }
-  .dock-actions { flex-shrink: 0; gap: 0; }
-  .dock-btn { width: 42px; height: 44px; }
-  .dock-content { min-height: 0; overscroll-behavior: contain; }
-  .torrent-error-banner { max-height: 28%; overflow-y: auto; }
-  .general-pane { padding: 0 14px; }
+
+  .dock-actions {
+    flex-shrink: 0;
+    gap: 0;
+  }
+
+  .dock-btn {
+    width: 42px;
+    height: 44px;
+  }
+
+  .dock-content {
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+
+  .torrent-error-banner {
+    max-height: 28%;
+    overflow-y: auto;
+  }
+
+  .general-pane {
+    padding: 0 14px;
+  }
+
   .info-card {
     padding: 12px 0;
     border: 0;
@@ -1688,10 +1676,27 @@ function handleSetLocation() {
     background: transparent;
     min-width: 0;
   }
-  .info-row { font-size: 13px; margin-bottom: 6px; }
-  .card-title { font-size: 13px; margin-bottom: 10px; }
-  .info-row .value.path-value { white-space: normal; overflow-wrap: anywhere; }
-  .info-row .label { white-space: normal; max-width: 48%; }
+
+  .info-row {
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+
+  .info-row .value.path-value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .info-row .label {
+    white-space: normal;
+    max-width: 48%;
+  }
+
   .dock-tabs {
     height: 44px;
     overflow-y: hidden;
@@ -1706,7 +1711,9 @@ function handleSetLocation() {
     display: none;
   }
 
-  .tab-item .tab-icon { display: none; }
+  .tab-item .tab-icon {
+    display: none;
+  }
 
   .tab-item {
     flex: 1 0 auto;
@@ -1724,9 +1731,17 @@ function handleSetLocation() {
 }
 
 @media (max-width: 480px) {
-  .tab-item .tab-badge { display: none; }
-  .dock-tabs { padding: 0 2px; }
-  .tab-item { padding: 0 5px; }
+  .tab-item .tab-badge {
+    display: none;
+  }
+
+  .dock-tabs {
+    padding: 0 2px;
+  }
+
+  .tab-item {
+    padding: 0 5px;
+  }
 }
 
 .path-value {

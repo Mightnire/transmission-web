@@ -14,23 +14,11 @@
       <div class="dialog-body">
         <div class="form-group" v-if="state.promptDialog.label">
           <label class="form-label">{{ state.promptDialog.label }}</label>
-          <textarea
-            v-if="state.promptDialog.multiline"
-            ref="promptInput"
-            v-model="promptValue"
-            class="fluent-input prompt-textarea"
-            :rows="state.promptDialog.rows || 4"
-            :placeholder="state.promptDialog.placeholder || ''"
-          ></textarea>
-          <input
-            v-else
-            ref="promptInput"
-            type="text"
-            v-model="promptValue"
-            class="fluent-input"
-            :placeholder="state.promptDialog.placeholder || ''"
-            @keyup.enter="submitPrompt"
-          />
+          <textarea v-if="state.promptDialog.multiline" ref="promptInput" v-model="promptValue"
+            class="fluent-input prompt-textarea" :rows="state.promptDialog.rows || 4"
+            :placeholder="state.promptDialog.placeholder || ''"></textarea>
+          <input v-else ref="promptInput" type="text" v-model="promptValue" class="fluent-input"
+            :placeholder="state.promptDialog.placeholder || ''" @keyup.enter="submitPrompt" />
         </div>
         <p class="form-error" v-if="promptError">{{ promptError }}</p>
       </div>
@@ -38,11 +26,7 @@
         <button class="fluent-btn-secondary" @click="closePrompt">
           {{ t('common.cancel') }}
         </button>
-        <button
-          class="fluent-btn-primary"
-          @click="submitPrompt"
-          :disabled="!promptValue.trim() || isPromptSubmitting"
-        >
+        <button class="fluent-btn-primary" @click="submitPrompt" :disabled="!promptValue.trim() || isPromptSubmitting">
           {{ isPromptSubmitting ? t('common.loading') : (state.promptDialog.confirmText || t('common.save')) }}
         </button>
       </div>
@@ -52,19 +36,13 @@
   <!-- 0.1 通用 Fluent 确认弹窗（替代原生 confirm） -->
   <div class="fluent-dialog-backdrop" v-if="state.confirmDialog" @click.self="closeConfirm">
     <div class="fluent-dialog action-modal" role="dialog" aria-modal="true" :aria-label="state.confirmDialog.title">
-      <div
-        class="dialog-header"
-        :class="{
-          'danger-header': state.confirmDialog.variant === 'danger' || state.confirmDialog.danger,
-          'success-header': state.confirmDialog.variant === 'success',
-          'warning-header': state.confirmDialog.variant === 'warning',
-        }"
-      >
+      <div class="dialog-header" :class="{
+        'danger-header': state.confirmDialog.variant === 'danger' || state.confirmDialog.danger,
+        'success-header': state.confirmDialog.variant === 'success',
+        'warning-header': state.confirmDialog.variant === 'warning',
+      }">
         <div class="header-title">
-          <FluentIcon
-            :name="getConfirmIcon(state.confirmDialog)"
-            :class="getConfirmIconClass(state.confirmDialog)"
-          />
+          <FluentIcon :name="getConfirmIcon(state.confirmDialog)" :class="getConfirmIconClass(state.confirmDialog)" />
           <span>{{ state.confirmDialog.title }}</span>
         </div>
         <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="closeConfirm">
@@ -78,16 +56,11 @@
         <button class="fluent-btn-secondary" @click="closeConfirm">
           {{ t('common.cancel') }}
         </button>
-        <button
-          class="fluent-btn-primary"
-          :class="{
-            'fluent-btn-danger': state.confirmDialog.variant === 'danger' || state.confirmDialog.danger,
-            'fluent-btn-success': state.confirmDialog.variant === 'success',
-            'fluent-btn-warning': state.confirmDialog.variant === 'warning',
-          }"
-          @click="submitConfirm"
-          :disabled="isConfirmSubmitting"
-        >
+        <button class="fluent-btn-primary" :class="{
+          'fluent-btn-danger': state.confirmDialog.variant === 'danger' || state.confirmDialog.danger,
+          'fluent-btn-success': state.confirmDialog.variant === 'success',
+          'fluent-btn-warning': state.confirmDialog.variant === 'warning',
+        }" @click="submitConfirm" :disabled="isConfirmSubmitting">
           {{ isConfirmSubmitting ? t('common.loading') : (state.confirmDialog.confirmText || t('common.confirm')) }}
         </button>
       </div>
@@ -109,12 +82,7 @@
       <div class="dialog-body">
         <div class="form-group">
           <label class="form-label">{{ t('dialog.setLocationPrompt') }}</label>
-          <PathCombobox
-            ref="locationInput"
-            v-model="newLocation"
-            placeholder="/mnt/..."
-            @enter="submitLocation"
-          />
+          <PathCombobox ref="locationInput" v-model="newLocation" placeholder="/mnt/..." @enter="submitLocation" />
         </div>
         <label class="fluent-check-label">
           <input type="checkbox" v-model="moveData" />
@@ -147,13 +115,7 @@
       <div class="dialog-body">
         <div class="form-group">
           <label class="form-label">{{ t('dialog.renamePrompt') }}</label>
-          <input
-            ref="renameInput"
-            type="text"
-            v-model="newName"
-            class="fluent-input"
-            @keyup.enter="submitRename"
-          />
+          <input ref="renameInput" type="text" v-model="newName" class="fluent-input" @keyup.enter="submitRename" />
         </div>
       </div>
       <div class="dialog-footer">
@@ -168,14 +130,16 @@
   </div>
 
   <!-- 3. 删除任务确认弹窗 -->
-  <div class="fluent-dialog-backdrop" v-if="state.confirmRemoveDialogOpen" @click.self="state.confirmRemoveDialogOpen = false">
+  <div class="fluent-dialog-backdrop" v-if="state.confirmRemoveDialogOpen"
+    @click.self="state.confirmRemoveDialogOpen = false">
     <div class="fluent-dialog action-modal confirm-delete-modal" role="dialog">
       <div class="dialog-header danger-header">
         <div class="header-title">
           <FluentIcon name="delete" class="title-icon text-danger" />
           <span>{{ t('dialog.confirmDeleteTitle') }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="state.confirmRemoveDialogOpen = false">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')"
+          @click="state.confirmRemoveDialogOpen = false">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -207,7 +171,8 @@
           <FluentIcon name="insights" class="title-icon text-accent" />
           <span>{{ t('dialog.statsTitle') }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="state.statsDialogOpen = false">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')"
+          @click="state.statsDialogOpen = false">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -225,11 +190,13 @@
             </div>
             <div class="stat-item">
               <span class="stat-k">{{ t('dialog.downloaded') }}</span>
-              <span class="stat-v text-primary">{{ formatBytes(state.stats?.['current-stats']?.downloadedBytes) }}</span>
+              <span class="stat-v text-primary">{{ formatBytes(state.stats?.['current-stats']?.downloadedBytes)
+                }}</span>
             </div>
             <div class="stat-item">
               <span class="stat-k">{{ t('dialog.ratio') }}</span>
-              <span class="stat-v">{{ calcRatio(state.stats?.['current-stats']?.uploadedBytes, state.stats?.['current-stats']?.downloadedBytes) }}</span>
+              <span class="stat-v">{{ calcRatio(state.stats?.['current-stats']?.uploadedBytes,
+                state.stats?.['current-stats']?.downloadedBytes) }}</span>
             </div>
             <div class="stat-item">
               <span class="stat-k">{{ t('dialog.activeTime') }}</span>
@@ -247,15 +214,18 @@
           <div class="stats-grid">
             <div class="stat-item">
               <span class="stat-k">{{ t('dialog.uploaded') }}</span>
-              <span class="stat-v text-success">{{ formatBytes(state.stats?.['cumulative-stats']?.uploadedBytes) }}</span>
+              <span class="stat-v text-success">{{ formatBytes(state.stats?.['cumulative-stats']?.uploadedBytes)
+                }}</span>
             </div>
             <div class="stat-item">
               <span class="stat-k">{{ t('dialog.downloaded') }}</span>
-              <span class="stat-v text-primary">{{ formatBytes(state.stats?.['cumulative-stats']?.downloadedBytes) }}</span>
+              <span class="stat-v text-primary">{{ formatBytes(state.stats?.['cumulative-stats']?.downloadedBytes)
+                }}</span>
             </div>
             <div class="stat-item">
               <span class="stat-k">{{ t('dialog.ratio') }}</span>
-              <span class="stat-v">{{ calcRatio(state.stats?.['cumulative-stats']?.uploadedBytes, state.stats?.['cumulative-stats']?.downloadedBytes) }}</span>
+              <span class="stat-v">{{ calcRatio(state.stats?.['cumulative-stats']?.uploadedBytes,
+                state.stats?.['cumulative-stats']?.downloadedBytes) }}</span>
             </div>
             <div class="stat-item">
               <span class="stat-k">{{ t('dialog.activeTime') }}</span>
@@ -280,7 +250,8 @@
           <FluentIcon name="info" class="title-icon text-accent" />
           <span>{{ t('dialog.aboutTitle') }}</span>
         </div>
-        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')" @click="state.aboutDialogOpen = false">
+        <button class="fluent-btn-icon close-btn" :aria-label="t('common.close')"
+          @click="state.aboutDialogOpen = false">
           <FluentIcon name="close" />
         </button>
       </div>
@@ -288,16 +259,19 @@
         <TransmissionLogo :size="64" class="about-big-logo" />
         <h3 class="about-app-name">Transmission Web</h3>
         <p class="about-subtitle">{{ t('dialog.aboutSubtitle') }}</p>
-        
+
         <div class="about-specs-list">
           <div class="spec-row">
             <span class="spec-label">{{ t('dialog.aboutVersion', { version: appVersion }) }}</span>
           </div>
           <div class="spec-row">
-            <span class="spec-label">{{ t('dialog.aboutCore', { version: state.session?.version || '3.x/4.x' }) }}</span>
+            <span class="spec-label">{{ t('dialog.aboutCore', { version: state.session?.version || '3.x/4.x' })
+              }}</span>
           </div>
           <div class="spec-row">
-            <span class="spec-label">{{ t('dialog.aboutRpc', { version: state.session?.['rpc-version'] || 16, minVersion: state.session?.['rpc-version-minimum'] || 1 }) }}</span>
+            <span class="spec-label">{{ t('dialog.aboutRpc', {
+              version: state.session?.['rpc-version'] || 16,
+              minVersion: state.session?.['rpc-version-minimum'] || 1 }) }}</span>
           </div>
           <div class="spec-badge-box">
             <span class="spec-badge">✓ {{ t('dialog.aboutOffline') }}</span>
@@ -314,13 +288,8 @@
 
   <!-- 6. 全局 Fluent Toast 提示条 (彻底消除任何 alert) -->
   <Transition name="toast-fade">
-    <div
-      class="fluent-toast"
-      :class="`toast-${state.toastType}`"
-      v-if="state.toastMessage"
-      role="status"
-      aria-live="polite"
-    >
+    <div class="fluent-toast" :class="`toast-${state.toastType}`" v-if="state.toastMessage" role="status"
+      aria-live="polite">
       <FluentIcon :name="toastIcon" class="toast-icon" :class="toastIconClass" />
       <span class="toast-text">{{ state.toastMessage }}</span>
     </div>
@@ -625,6 +594,7 @@ function formatDuration(sec = 0): string {
 }
 
 @media (min-width: 768px) {
+
   .action-modal.combobox-modal,
   .action-modal.combobox-modal .dialog-body {
     overflow: visible;
@@ -636,6 +606,7 @@ function formatDuration(sec = 0): string {
     opacity: 0;
     transform: scale(0.97) translateY(4px);
   }
+
   to {
     opacity: 1;
     transform: scale(1) translateY(0);

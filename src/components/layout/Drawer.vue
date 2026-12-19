@@ -1,18 +1,12 @@
 <template>
   <!-- 移动端全屏半透明毛玻璃遮罩 (Teleport 到 body，彻底解绑 transform 限制) -->
   <Teleport to="body">
-    <div
-      class="mobile-drawer-backdrop"
-      v-if="state.sidebarOpen"
-      @click="state.sidebarOpen = false"
-    ></div>
+    <div class="mobile-drawer-backdrop" v-if="state.sidebarOpen" @click="state.sidebarOpen = false"></div>
   </Teleport>
 
-  <aside
-    class="fluent-navigation-pane"
+  <aside class="fluent-navigation-pane"
     :class="{ 'mobile-open': state.sidebarOpen, 'is-collapsed': state.sidebarCollapsed, 'is-resizing': isResizing, 'compact-density': state.compactDensity }"
-    :style="sidebarStyle"
-  >
+    :style="sidebarStyle">
     <div class="mobile-drawer-header mobile-only">
       <input type="search" v-model="groupSearch" :placeholder="t('sidebar.searchGroups')"
         :aria-label="t('sidebar.searchGroups')" />
@@ -21,11 +15,7 @@
       </button>
     </div>
 
-    <div
-      class="nav-pane-inner"
-      :class="{ 'is-scrolling': isSidebarScrolling }"
-      @scroll="onSidebarScroll"
-    >
+    <div class="nav-pane-inner" :class="{ 'is-scrolling': isSidebarScrolling }" @scroll="onSidebarScroll">
       <!-- 状态筛选组 (Fluent Navigation Items) -->
       <div v-if="!groupQuery" class="nav-section">
         <div class="section-header-flex clickable" @click="filterCollapsed = !filterCollapsed">
@@ -37,12 +27,9 @@
 
         <div class="nav-items-group" v-show="!filterCollapsed">
           <!-- 全部任务 -->
-          <div
-            class="fluent-nav-item"
+          <div class="fluent-nav-item"
             :class="{ active: state.filter.status === 'all' && !state.selectedTag && !state.selectedTracker }"
-            @click="setStatusFilter('all')"
-            :title="t('sidebar.all')"
-          >
+            @click="setStatusFilter('all')" :title="t('sidebar.all')">
             <div class="active-indicator"></div>
             <FluentIcon name="all_inclusive" class="nav-icon" />
             <span class="nav-label">{{ t('sidebar.all') }}</span>
@@ -50,12 +37,8 @@
           </div>
 
           <!-- 活跃传输 -->
-          <div
-            class="fluent-nav-item"
-            :class="{ active: state.filter.status === 'active' }"
-            @click="setStatusFilter('active')"
-            :title="t('sidebar.active')"
-          >
+          <div class="fluent-nav-item" :class="{ active: state.filter.status === 'active' }"
+            @click="setStatusFilter('active')" :title="t('sidebar.active')">
             <div class="active-indicator"></div>
             <FluentIcon name="sync_alt" class="nav-icon text-info" />
             <span class="nav-label">{{ t('sidebar.active') }}</span>
@@ -63,12 +46,8 @@
           </div>
 
           <!-- 正在下载 -->
-          <div
-            class="fluent-nav-item"
-            :class="{ active: state.filter.status === 'downloading' }"
-            @click="setStatusFilter('downloading')"
-            :title="t('sidebar.downloading')"
-          >
+          <div class="fluent-nav-item" :class="{ active: state.filter.status === 'downloading' }"
+            @click="setStatusFilter('downloading')" :title="t('sidebar.downloading')">
             <div class="active-indicator"></div>
             <FluentIcon name="arrow_downward" class="nav-icon text-info" />
             <span class="nav-label">{{ t('sidebar.downloading') }}</span>
@@ -76,12 +55,8 @@
           </div>
 
           <!-- 正在做种 -->
-          <div
-            class="fluent-nav-item"
-            :class="{ active: state.filter.status === 'seeding' }"
-            @click="setStatusFilter('seeding')"
-            :title="t('sidebar.seeding')"
-          >
+          <div class="fluent-nav-item" :class="{ active: state.filter.status === 'seeding' }"
+            @click="setStatusFilter('seeding')" :title="t('sidebar.seeding')">
             <div class="active-indicator"></div>
             <FluentIcon name="arrow_upward" class="nav-icon text-success" />
             <span class="nav-label">{{ t('sidebar.seeding') }}</span>
@@ -89,12 +64,8 @@
           </div>
 
           <!-- 排队等待 -->
-          <div
-            class="fluent-nav-item"
-            :class="{ active: state.filter.status === 'queued' }"
-            @click="setStatusFilter('queued')"
-            :title="t('sidebar.queued')"
-          >
+          <div class="fluent-nav-item" :class="{ active: state.filter.status === 'queued' }"
+            @click="setStatusFilter('queued')" :title="t('sidebar.queued')">
             <div class="active-indicator"></div>
             <FluentIcon name="low_priority" class="nav-icon text-warning" />
             <span class="nav-label">{{ t('sidebar.queued') }}</span>
@@ -102,12 +73,8 @@
           </div>
 
           <!-- 强制开始 (跳过队列限制) -->
-          <div
-            class="fluent-nav-item"
-            :class="{ active: state.filter.status === 'forced' }"
-            @click="setStatusFilter('forced')"
-            :title="t('sidebar.forced')"
-          >
+          <div class="fluent-nav-item" :class="{ active: state.filter.status === 'forced' }"
+            @click="setStatusFilter('forced')" :title="t('sidebar.forced')">
             <div class="active-indicator"></div>
             <FluentIcon name="bolt" class="nav-icon text-warning" />
             <span class="nav-label">{{ t('sidebar.forced') }}</span>
@@ -115,12 +82,8 @@
           </div>
 
           <!-- 已完成 -->
-          <div
-            class="fluent-nav-item"
-            :class="{ active: state.filter.status === 'finished' }"
-            @click="setStatusFilter('finished')"
-            :title="t('sidebar.finished')"
-          >
+          <div class="fluent-nav-item" :class="{ active: state.filter.status === 'finished' }"
+            @click="setStatusFilter('finished')" :title="t('sidebar.finished')">
             <div class="active-indicator"></div>
             <FluentIcon name="check_circle_outline" class="nav-icon text-muted" />
             <span class="nav-label">{{ t('sidebar.finished') }}</span>
@@ -128,12 +91,8 @@
           </div>
 
           <!-- 已暂停 -->
-          <div
-            class="fluent-nav-item"
-            :class="{ active: state.filter.status === 'paused' }"
-            @click="setStatusFilter('paused')"
-            :title="t('sidebar.paused')"
-          >
+          <div class="fluent-nav-item" :class="{ active: state.filter.status === 'paused' }"
+            @click="setStatusFilter('paused')" :title="t('sidebar.paused')">
             <div class="active-indicator"></div>
             <FluentIcon name="pause" class="nav-icon text-muted" />
             <span class="nav-label">{{ t('sidebar.paused') }}</span>
@@ -141,12 +100,8 @@
           </div>
 
           <!-- 异常任务 -->
-          <div
-            class="fluent-nav-item"
-            :class="{ active: state.filter.status === 'error' }"
-            @click="setStatusFilter('error')"
-            :title="t('sidebar.errors')"
-          >
+          <div class="fluent-nav-item" :class="{ active: state.filter.status === 'error' }"
+            @click="setStatusFilter('error')" :title="t('sidebar.errors')">
             <div class="active-indicator"></div>
             <FluentIcon name="error_outline" class="nav-icon text-danger" />
             <span class="nav-label">{{ t('sidebar.errors') }}</span>
@@ -161,15 +116,11 @@
       <template v-if="state.uiPreferences.showTagGroup && tagGroups.length > 0">
         <div class="fluent-divider"></div>
         <div class="nav-section">
-          <div class="section-header-flex" :class="{ clickable: !groupQuery }" @click="!groupQuery && (tagCollapsed = !tagCollapsed)">
+          <div class="section-header-flex" :class="{ clickable: !groupQuery }"
+            @click="!groupQuery && (tagCollapsed = !tagCollapsed)">
             <span class="section-label">{{ t('sidebar.tags') }}</span>
             <div class="header-actions">
-              <button
-                class="clear-filter-btn"
-                v-if="state.selectedTag"
-                @click.stop="clearGroupFilter"
-                title="Clear"
-              >
+              <button class="clear-filter-btn" v-if="state.selectedTag" @click.stop="clearGroupFilter" title="Clear">
                 <FluentIcon name="close" />
               </button>
               <button v-if="!groupQuery" class="section-collapse-btn" @click.stop="tagCollapsed = !tagCollapsed">
@@ -179,17 +130,12 @@
           </div>
 
           <div class="nav-items-group" v-show="groupQuery || !tagCollapsed">
-            <div
-              class="fluent-nav-item"
-              v-for="tg in tagGroups"
-              :key="tg.name"
-              :class="{ active: state.selectedTag === tg.name }"
-              @click="toggleTag(tg.name)"
-              @contextmenu.prevent="!tg.isUntagged && onTagContextMenu(tg.name)"
-              :title="tg.label"
-            >
+            <div class="fluent-nav-item" v-for="tg in tagGroups" :key="tg.name"
+              :class="{ active: state.selectedTag === tg.name }" @click="toggleTag(tg.name)"
+              @contextmenu.prevent="!tg.isUntagged && onTagContextMenu(tg.name)" :title="tg.label">
               <div class="active-indicator"></div>
-              <FluentIcon :name="tg.isUntagged ? 'label_off' : 'local_offer'" class="nav-icon" :class="tg.isUntagged ? 'text-muted' : 'text-accent'" />
+              <FluentIcon :name="tg.isUntagged ? 'label_off' : 'local_offer'" class="nav-icon"
+                :class="tg.isUntagged ? 'text-muted' : 'text-accent'" />
               <span class="nav-label">{{ tg.label }}</span>
               <span class="nav-badge">{{ tg.count }}</span>
             </div>
@@ -201,15 +147,11 @@
       <template v-if="state.uiPreferences.showFolderGroup && folderGroups.length > 0">
         <div class="fluent-divider"></div>
         <div class="nav-section">
-          <div class="section-header-flex" :class="{ clickable: !groupQuery }" @click="!groupQuery && (folderCollapsed = !folderCollapsed)">
+          <div class="section-header-flex" :class="{ clickable: !groupQuery }"
+            @click="!groupQuery && (folderCollapsed = !folderCollapsed)">
             <span class="section-label">{{ t('sidebar.folders') }}</span>
             <div class="header-actions">
-              <button
-                class="clear-filter-btn"
-                v-if="state.selectedFolder"
-                @click.stop="clearGroupFilter"
-                title="Clear"
-              >
+              <button class="clear-filter-btn" v-if="state.selectedFolder" @click.stop="clearGroupFilter" title="Clear">
                 <FluentIcon name="close" />
               </button>
               <button v-if="!groupQuery" class="section-collapse-btn" @click.stop="folderCollapsed = !folderCollapsed">
@@ -219,15 +161,10 @@
           </div>
 
           <div class="nav-items-group" v-show="groupQuery || !folderCollapsed">
-            <div
-              class="fluent-nav-item"
-              v-for="fg in folderGroups"
-              :key="fg.path"
-              :class="{ active: state.selectedFolder === fg.path }"
-              @click="toggleFolder(fg.path)"
+            <div class="fluent-nav-item" v-for="fg in folderGroups" :key="fg.path"
+              :class="{ active: state.selectedFolder === fg.path }" @click="toggleFolder(fg.path)"
               @contextmenu.prevent="onFolderContextMenu(fg.path)"
-              :title="fg.display !== fg.path ? `${fg.display}\n(${fg.path})` : fg.path"
-            >
+              :title="fg.display !== fg.path ? `${fg.display}\n(${fg.path})` : fg.path">
               <div class="active-indicator"></div>
               <FluentIcon name="folder" class="nav-icon text-muted" />
               <span class="nav-label" :title="fg.path">{{ fg.display }}</span>
@@ -241,32 +178,24 @@
       <template v-if="state.uiPreferences.showTrackerGroup && trackerGroups.length > 0">
         <div class="fluent-divider"></div>
         <div class="nav-section">
-          <div class="section-header-flex" :class="{ clickable: !groupQuery }" @click="!groupQuery && (trackerCollapsed = !trackerCollapsed)">
+          <div class="section-header-flex" :class="{ clickable: !groupQuery }"
+            @click="!groupQuery && (trackerCollapsed = !trackerCollapsed)">
             <span class="section-label">{{ t('sidebar.trackers') }}</span>
             <div class="header-actions">
-              <button
-                class="clear-filter-btn"
-                v-if="state.selectedTracker"
-                @click.stop="clearGroupFilter"
-                title="Clear"
-              >
+              <button class="clear-filter-btn" v-if="state.selectedTracker" @click.stop="clearGroupFilter"
+                title="Clear">
                 <FluentIcon name="close" />
               </button>
-              <button v-if="!groupQuery" class="section-collapse-btn" @click.stop="trackerCollapsed = !trackerCollapsed">
+              <button v-if="!groupQuery" class="section-collapse-btn"
+                @click.stop="trackerCollapsed = !trackerCollapsed">
                 <FluentIcon :name="trackerCollapsed ? 'chevron_right' : 'expand_more'" />
               </button>
             </div>
           </div>
 
           <div class="nav-items-group" v-show="groupQuery || !trackerCollapsed">
-            <div
-              class="fluent-nav-item"
-              v-for="tr in trackerGroups"
-              :key="tr.host"
-              :class="{ active: state.selectedTracker === tr.host }"
-              @click="toggleTracker(tr.host)"
-              :title="tr.host"
-            >
+            <div class="fluent-nav-item" v-for="tr in trackerGroups" :key="tr.host"
+              :class="{ active: state.selectedTracker === tr.host }" @click="toggleTracker(tr.host)" :title="tr.host">
               <div class="active-indicator"></div>
               <FluentIcon name="dns" class="nav-icon text-muted" />
               <span class="nav-label">{{ tr.host }}</span>
@@ -278,12 +207,8 @@
     </div>
 
     <!-- 侧边栏拖拽调宽手柄 (桌面端可用) -->
-    <div
-      class="sidebar-resize-handle desktop-only"
-      v-if="!state.sidebarCollapsed"
-      @mousedown="startResize"
-      :title="t('sidebar.resizeTip')"
-    ></div>
+    <div class="sidebar-resize-handle desktop-only" v-if="!state.sidebarCollapsed" @mousedown="startResize"
+      :title="t('sidebar.resizeTip')"></div>
   </aside>
 </template>
 
@@ -927,7 +852,7 @@ function clearGroupFilter() {
      因此看起来消失。
      建议给分割线增加 flex-shrink: 0，保持其 1px 高度
      */
-  flex-shrink: 0; 
+  flex-shrink: 0;
   background-color: var(--fluent-border-subtle);
   margin: 4px 6px;
 }
@@ -995,11 +920,25 @@ function clearGroupFilter() {
 }
 
 /* 颜色助手 */
-.text-info { color: var(--md-info) !important; }
-.text-success { color: var(--md-success) !important; }
-.text-warning { color: var(--md-warning) !important; }
-.text-danger { color: var(--md-error) !important; }
-.text-muted { color: var(--md-text-secondary) !important; }
+.text-info {
+  color: var(--md-info) !important;
+}
+
+.text-success {
+  color: var(--md-success) !important;
+}
+
+.text-warning {
+  color: var(--md-warning) !important;
+}
+
+.text-danger {
+  color: var(--md-error) !important;
+}
+
+.text-muted {
+  color: var(--md-text-secondary) !important;
+}
 
 /* 移动端全屏半透明遮罩（默认隐藏，仅在窄屏断点生效） */
 .mobile-drawer-backdrop {
@@ -1030,7 +969,11 @@ function clearGroupFilter() {
   color: var(--md-text-primary);
   font-size: 16px;
 }
-.group-empty { padding: 12px; color: var(--md-text-secondary); }
+
+.group-empty {
+  padding: 12px;
+  color: var(--md-text-secondary);
+}
 
 .drawer-close-btn {
   width: 32px;
@@ -1115,14 +1058,34 @@ function clearGroupFilter() {
     gap: 6px;
   }
 
-  .fluent-navigation-pane, .fluent-navigation-pane.is-collapsed {
+  .fluent-navigation-pane,
+  .fluent-navigation-pane.is-collapsed {
     width: min(360px, 90vw) !important;
   }
-  .sidebar-resize-handle { display: none; }
-  .drawer-close-btn { width: 44px; height: 44px; }
-  .group-empty + .fluent-divider, .nav-pane-inner > .fluent-divider:first-child { display: none; }
-  .nav-pane-inner { overscroll-behavior: contain; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-  .section-header-flex { min-height: 40px; }
+
+  .sidebar-resize-handle {
+    display: none;
+  }
+
+  .drawer-close-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .group-empty+.fluent-divider,
+  .nav-pane-inner>.fluent-divider:first-child {
+    display: none;
+  }
+
+  .nav-pane-inner {
+    overscroll-behavior: contain;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .section-header-flex {
+    min-height: 40px;
+  }
+
   .fluent-navigation-pane .fluent-nav-item {
     min-height: 44px;
     font-size: 14px;

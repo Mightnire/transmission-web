@@ -8,14 +8,13 @@
       <!-- 卡片顶栏：全选与多选操作 -->
       <div class="cards-header-bar" v-if="filteredTorrents.length > 0">
         <label class="select-all-label" @click.stop>
-          <input
-            type="checkbox"
-            :checked="isAllSelected"
-            :indeterminate.prop="isSomeSelected"
-            @click.stop="selectAllTorrents"
-          />
+          <input type="checkbox" :checked="isAllSelected" :indeterminate.prop="isSomeSelected"
+            @click.stop="selectAllTorrents" />
           <span class="select-all-text">
-            {{ isAllSelected ? t('common.selectAll') : (selectedCount > 0 ? t('ribbon.selectedCount', { count: selectedCount }) : t('common.selectAll')) }}
+            {{ isAllSelected ? t('common.selectAll') : (selectedCount > 0 ? t('ribbon.selectedCount', {
+              count:
+                selectedCount
+            }) : t('common.selectAll')) }}
           </span>
         </label>
 
@@ -32,11 +31,7 @@
       </div>
 
       <div class="cards-wrapper" v-if="filteredTorrents.length > 0">
-        <TorrentCard
-          v-for="torrent in filteredTorrents"
-          :key="torrent.id"
-          :torrent="torrent"
-        />
+        <TorrentCard v-for="torrent in filteredTorrents" :key="torrent.id" :torrent="torrent" />
       </div>
 
       <div class="empty-state" v-else>
@@ -177,8 +172,14 @@ const selectedCount = computed(() => state.selectedIds.length);
     display: none !important;
   }
 }
+
 @media (max-width: 767px) {
-  .mobile-cards-view { padding: 0 0 env(safe-area-inset-bottom); }
-  .cards-wrapper { gap: 0; }
+  .mobile-cards-view {
+    padding: 0 0 env(safe-area-inset-bottom);
+  }
+
+  .cards-wrapper {
+    gap: 0;
+  }
 }
 </style>

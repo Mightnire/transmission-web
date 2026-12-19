@@ -46,7 +46,8 @@
     <FluentActionDialogs />
 
     <!-- 任务属性配置弹窗（支持单任务与多选批量） -->
-    <TorrentPropsDialog :torrentId="state.propsTorrentId" :torrentIds="state.propsTorrentIds" v-model="state.propsDialogOpen" />
+    <TorrentPropsDialog :torrentId="state.propsTorrentId" :torrentIds="state.propsTorrentIds"
+      v-model="state.propsDialogOpen" />
 
     <!-- 全局拖入种子文件/链接提示浮层（不拦截鼠标/拖放事件） -->
     <Teleport to="body">

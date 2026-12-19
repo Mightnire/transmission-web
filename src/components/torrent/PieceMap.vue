@@ -3,7 +3,9 @@
     <div class="piece-map-toolbar">
       <div class="piece-map-summary">
         <strong>{{ t('detail.pieces.progress', { done: completedCount, total: pieceCount }) }}</strong>
-        <span v-if="hasAvailability">{{ t('detail.pieces.availabilitySummary', { avg: availabilityAverage, min: availabilityMin }) }}</span>
+        <span v-if="hasAvailability">{{ t('detail.pieces.availabilitySummary', {
+          avg: availabilityAverage, min:
+          availabilityMin }) }}</span>
       </div>
       <div class="piece-map-scale">
         <span>{{ t('detail.pieces.pieceSize', { size: formatBytes(pieceSize) }) }}</span>
@@ -12,21 +14,13 @@
     </div>
 
     <div class="piece-map-container" ref="container">
-      <canvas
-        ref="canvas"
-        class="piece-map-canvas"
-        @mousemove="onMouseMove"
-        @mouseleave="onMouseLeave"
-      ></canvas>
+      <canvas ref="canvas" class="piece-map-canvas" @mousemove="onMouseMove" @mouseleave="onMouseLeave"></canvas>
 
-      <div
-        class="piece-tooltip"
-        v-if="hover"
-        :style="{ left: `${hover.left}px`, top: `${hover.top}px` }"
-      >
+      <div class="piece-tooltip" v-if="hover" :style="{ left: `${hover.left}px`, top: `${hover.top}px` }">
         <strong>{{ t('detail.pieces.pieceNumber', { number: hover.index + 1 }) }}</strong>
         <span>{{ hover.completed ? t('detail.pieces.done') : t('detail.pieces.missing') }}</span>
-        <span v-if="hover.availability !== null">{{ t('detail.pieces.availability', { count: hover.availability }) }}</span>
+        <span v-if="hover.availability !== null">{{ t('detail.pieces.availability', { count: hover.availability })
+          }}</span>
         <span>{{ t('detail.pieces.size', { size: formatBytes(pieceSize) }) }}</span>
         <span v-if="hover.files.length" class="tooltip-files">{{ hover.files.join(' · ') }}</span>
       </div>
@@ -39,9 +33,12 @@
     <div class="piece-map-legend">
       <span class="legend-entry"><i class="swatch done"></i>{{ t('detail.pieces.legendDone') }}</span>
       <span class="legend-entry"><i class="swatch missing"></i>{{ t('detail.pieces.legendMissing') }}</span>
-      <span class="legend-entry" v-if="availabilitySupported"><i class="swatch avail1"></i>{{ t('detail.pieces.legendAvail1') }}</span>
-      <span class="legend-entry" v-if="availabilitySupported"><i class="swatch avail2"></i>{{ t('detail.pieces.legendAvail2') }}</span>
-      <span class="legend-entry" v-if="availabilitySupported"><i class="swatch avail3"></i>{{ t('detail.pieces.legendAvail3') }}</span>
+      <span class="legend-entry" v-if="availabilitySupported"><i class="swatch avail1"></i>{{
+        t('detail.pieces.legendAvail1') }}</span>
+      <span class="legend-entry" v-if="availabilitySupported"><i class="swatch avail2"></i>{{
+        t('detail.pieces.legendAvail2') }}</span>
+      <span class="legend-entry" v-if="availabilitySupported"><i class="swatch avail3"></i>{{
+        t('detail.pieces.legendAvail3') }}</span>
     </div>
   </div>
 </template>
@@ -396,9 +393,24 @@ onUnmounted(() => {
   display: inline-block;
 }
 
-.swatch.done { background: #1565c0; }
-.swatch.missing { background: #f3f3f3; border: 1px solid rgba(0, 0, 0, 0.12); }
-.swatch.avail1 { background: #ef9a9a; }
-.swatch.avail2 { background: #ffcc80; }
-.swatch.avail3 { background: #a5d6a7; }
+.swatch.done {
+  background: #1565c0;
+}
+
+.swatch.missing {
+  background: #f3f3f3;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.swatch.avail1 {
+  background: #ef9a9a;
+}
+
+.swatch.avail2 {
+  background: #ffcc80;
+}
+
+.swatch.avail3 {
+  background: #a5d6a7;
+}
 </style>

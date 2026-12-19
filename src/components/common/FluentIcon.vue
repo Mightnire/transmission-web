@@ -1,12 +1,6 @@
 <template>
-  <svg
-    class="fluent-svg-icon fluent-icon"
-    :class="iconClass"
-    :style="svgStyle"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-  >
+  <svg class="fluent-svg-icon fluent-icon" :class="iconClass" :style="svgStyle" viewBox="0 0 24 24" fill="currentColor"
+    aria-hidden="true">
     <path :d="svgPath" />
   </svg>
 </template>

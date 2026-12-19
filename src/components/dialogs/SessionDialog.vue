@@ -1,10 +1,6 @@
 <template>
-  <div
-    class="md-dialog-overlay"
-    :class="{ embedded: props.embedded }"
-    v-if="props.embedded || state.sessionDialogOpen"
-    @click.self="!props.embedded && (state.sessionDialogOpen = false)"
-  >
+  <div class="md-dialog-overlay" :class="{ embedded: props.embedded }" v-if="props.embedded || state.sessionDialogOpen"
+    @click.self="!props.embedded && (state.sessionDialogOpen = false)">
     <div class="md-dialog session-dialog chrome-settings-root">
       <!-- 独立弹窗模式头部 -->
       <div class="dialog-header" v-if="!props.embedded">
@@ -21,13 +17,8 @@
       <div class="chrome-settings-layout">
         <!-- 左侧分类锚点 (Sticky Section Nav) -->
         <nav class="chrome-nav" role="navigation" aria-label="Settings Categories">
-          <button
-            v-for="item in navSections"
-            :key="item.id"
-            class="chrome-nav-btn"
-            :class="{ active: currentSection === item.id }"
-            @click="scrollToSection(item.id)"
-          >
+          <button v-for="item in navSections" :key="item.id" class="chrome-nav-btn"
+            :class="{ active: currentSection === item.id }" @click="scrollToSection(item.id)">
             <FluentIcon :name="item.icon" class="chrome-nav-icon" />
             <span class="chrome-nav-text">{{ item.label }}</span>
           </button>
@@ -92,14 +83,16 @@
               <div class="form-row">
                 <span>{{ t('session.ui.pollTorrents') }}</span>
                 <div class="unit-group">
-                  <input type="number" class="num-input fixed-num" v-model.number="form.pollIntervalTorrents" min="1" max="60" />
+                  <input type="number" class="num-input fixed-num" v-model.number="form.pollIntervalTorrents" min="1"
+                    max="60" />
                   <span class="unit-label">{{ t('common.sec') }}</span>
                 </div>
               </div>
               <div class="form-row">
                 <span>{{ t('session.ui.pollStats') }}</span>
                 <div class="unit-group">
-                  <input type="number" class="num-input fixed-num" v-model.number="form.pollIntervalStats" min="1" max="60" />
+                  <input type="number" class="num-input fixed-num" v-model.number="form.pollIntervalStats" min="1"
+                    max="60" />
                   <span class="unit-label">{{ t('common.sec') }}</span>
                 </div>
               </div>
@@ -113,7 +106,8 @@
                   <p class="desc-text">{{ t('session.ui.pathAliasesDesc') }}</p>
                 </div>
                 <div class="header-btns">
-                  <button type="button" class="md-btn md-btn-flat mini-btn" @click="autoDetectPaths" :title="t('session.ui.autoDetect')">
+                  <button type="button" class="md-btn md-btn-flat mini-btn" @click="autoDetectPaths"
+                    :title="t('session.ui.autoDetect')">
                     <FluentIcon name="bolt" class="btn-icon text-warning" />
                     <span>{{ t('session.ui.autoDetect') }}</span>
                   </button>
@@ -137,28 +131,15 @@
                   <tbody>
                     <tr v-for="(rule, idx) in form.pathAliases" :key="idx">
                       <td class="alias-from-cell">
-                        <PathCombobox
-                          v-model="rule.from"
-                          placeholder="/media/AiDisk_a1"
-                          :showQuickPaths="false"
-                        />
+                        <PathCombobox v-model="rule.from" placeholder="/media/AiDisk_a1" :showQuickPaths="false" />
                       </td>
                       <td class="arrow-cell">→</td>
                       <td>
-                        <input
-                          type="text"
-                          class="alias-input"
-                          v-model="rule.to"
-                          placeholder="U盘"
-                        />
+                        <input type="text" class="alias-input" v-model="rule.to" placeholder="U盘" />
                       </td>
                       <td class="col-actions">
-                        <button
-                          type="button"
-                          class="alias-delete-btn"
-                          @click="removePathAliasRule(idx)"
-                          :title="t('common.delete')"
-                        >
+                        <button type="button" class="alias-delete-btn" @click="removePathAliasRule(idx)"
+                          :title="t('common.delete')">
                           <FluentIcon name="delete" />
                         </button>
                       </td>
@@ -207,46 +188,25 @@
                   <tbody>
                     <tr v-for="(rule, idx) in form.quickPaths" :key="idx">
                       <td class="alias-from-cell">
-                        <PathCombobox
-                          v-model="rule.path"
-                          placeholder="/media/AiDisk_a1/Movies"
-                          :showQuickPaths="false"
-                        />
+                        <PathCombobox v-model="rule.path" placeholder="/media/AiDisk_a1/Movies"
+                          :showQuickPaths="false" />
                       </td>
                       <td>
-                        <input
-                          type="text"
-                          class="alias-input"
-                          v-model="rule.remark"
-                          :placeholder="t('session.ui.quickPathRemarkPlaceholder')"
-                        />
+                        <input type="text" class="alias-input" v-model="rule.remark"
+                          :placeholder="t('session.ui.quickPathRemarkPlaceholder')" />
                       </td>
                       <td class="col-quick-actions">
                         <div class="quick-path-actions">
-                          <button
-                            type="button"
-                            class="alias-order-btn"
-                            :disabled="idx === 0"
-                            @click="moveQuickPathRule(idx, -1)"
-                            :title="t('session.ui.moveUp')"
-                          >
+                          <button type="button" class="alias-order-btn" :disabled="idx === 0"
+                            @click="moveQuickPathRule(idx, -1)" :title="t('session.ui.moveUp')">
                             <FluentIcon name="arrow_upward" />
                           </button>
-                          <button
-                            type="button"
-                            class="alias-order-btn"
-                            :disabled="idx === form.quickPaths.length - 1"
-                            @click="moveQuickPathRule(idx, 1)"
-                            :title="t('session.ui.moveDown')"
-                          >
+                          <button type="button" class="alias-order-btn" :disabled="idx === form.quickPaths.length - 1"
+                            @click="moveQuickPathRule(idx, 1)" :title="t('session.ui.moveDown')">
                             <FluentIcon name="arrow_downward" />
                           </button>
-                          <button
-                            type="button"
-                            class="alias-delete-btn"
-                            @click="removeQuickPathRule(idx)"
-                            :title="t('common.delete')"
-                          >
+                          <button type="button" class="alias-delete-btn" @click="removeQuickPathRule(idx)"
+                            :title="t('common.delete')">
                             <FluentIcon name="delete" />
                           </button>
                         </div>
@@ -276,12 +236,8 @@
                   <span>{{ t('session.speed.downLimit') }}</span>
                 </label>
                 <div class="unit-group">
-                  <input
-                    type="number"
-                    class="num-input"
-                    v-model.number="form.speedLimitDown"
-                    :disabled="!form.speedLimitDownEnabled"
-                  />
+                  <input type="number" class="num-input" v-model.number="form.speedLimitDown"
+                    :disabled="!form.speedLimitDownEnabled" />
                   <span class="unit-label">KB/s</span>
                 </div>
               </div>
@@ -292,12 +248,8 @@
                   <span>{{ t('session.speed.upLimit') }}</span>
                 </label>
                 <div class="unit-group">
-                  <input
-                    type="number"
-                    class="num-input"
-                    v-model.number="form.speedLimitUp"
-                    :disabled="!form.speedLimitUpEnabled"
-                  />
+                  <input type="number" class="num-input" v-model.number="form.speedLimitUp"
+                    :disabled="!form.speedLimitUpEnabled" />
                   <span class="unit-label">KB/s</span>
                 </div>
               </div>
@@ -362,12 +314,8 @@
                   <input type="checkbox" v-model="form.downloadQueueEnabled" />
                   <span>{{ t('session.queue.downQueue') }}</span>
                 </label>
-                <input
-                  type="number"
-                  class="num-input"
-                  v-model.number="form.downloadQueueSize"
-                  :disabled="!form.downloadQueueEnabled"
-                />
+                <input type="number" class="num-input" v-model.number="form.downloadQueueSize"
+                  :disabled="!form.downloadQueueEnabled" />
               </div>
 
               <div class="form-row">
@@ -375,12 +323,8 @@
                   <input type="checkbox" v-model="form.seedQueueEnabled" />
                   <span>{{ t('session.queue.seedQueue') }}</span>
                 </label>
-                <input
-                  type="number"
-                  class="num-input"
-                  v-model.number="form.seedQueueSize"
-                  :disabled="!form.seedQueueEnabled"
-                />
+                <input type="number" class="num-input" v-model.number="form.seedQueueSize"
+                  :disabled="!form.seedQueueEnabled" />
               </div>
 
               <div class="divider"></div>
@@ -395,12 +339,8 @@
               <div class="form-row">
                 <span style="padding-left: 24px;">{{ t('session.queue.stalledTime') }}</span>
                 <div class="unit-group">
-                  <input
-                    type="number"
-                    class="num-input"
-                    v-model.number="form.queueStalledMinutes"
-                    :disabled="!form.queueStalledEnabled"
-                  />
+                  <input type="number" class="num-input" v-model.number="form.queueStalledMinutes"
+                    :disabled="!form.queueStalledEnabled" />
                   <span class="unit-label">{{ t('session.queue.minutes') }}</span>
                 </div>
               </div>
@@ -413,13 +353,8 @@
                   <input type="checkbox" v-model="form.seedRatioLimited" />
                   <span>{{ t('session.queue.ratioLimit') }}</span>
                 </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  class="num-input"
-                  v-model.number="form.seedRatioLimit"
-                  :disabled="!form.seedRatioLimited"
-                />
+                <input type="number" step="0.1" class="num-input" v-model.number="form.seedRatioLimit"
+                  :disabled="!form.seedRatioLimited" />
               </div>
 
               <div class="form-row">
@@ -428,12 +363,8 @@
                   <span>{{ t('session.queue.idleLimit') }}</span>
                 </label>
                 <div class="unit-group">
-                  <input
-                    type="number"
-                    class="num-input"
-                    v-model.number="form.idleSeedingLimit"
-                    :disabled="!form.idleSeedingLimitEnabled"
-                  />
+                  <input type="number" class="num-input" v-model.number="form.idleSeedingLimit"
+                    :disabled="!form.idleSeedingLimitEnabled" />
                   <span class="unit-label">{{ t('session.queue.minutes') }}</span>
                 </div>
               </div>
@@ -460,7 +391,8 @@
               </div>
 
               <div class="port-status-box" v-if="portStatus !== null">
-                <FluentIcon :name="portStatus ? 'check_circle' : 'cancel'" :style="{ color: portStatus ? 'var(--md-success)' : 'var(--md-error)' }" />
+                <FluentIcon :name="portStatus ? 'check_circle' : 'cancel'"
+                  :style="{ color: portStatus ? 'var(--md-success)' : 'var(--md-error)' }" />
                 <span>{{ portStatus ? t('session.network.portOpen') : t('session.network.portClosed') }}</span>
               </div>
 
@@ -530,10 +462,7 @@
               <h4 class="sub-title">{{ t('session.storage.dirs') }}</h4>
               <div class="form-group">
                 <label class="form-label">{{ t('session.storage.downloadDir') }}</label>
-                <PathCombobox
-                  v-model="form.downloadDir"
-                  @select="checkFreeSpace"
-                />
+                <PathCombobox v-model="form.downloadDir" @select="checkFreeSpace" />
               </div>
 
               <div class="free-space-badge" v-if="freeSpaceBytes !== null">
@@ -548,12 +477,8 @@
                     <span>{{ t('session.storage.incompleteDir') }}</span>
                   </label>
                 </div>
-                <PathCombobox
-                  class="mt-1"
-                  v-model="form.incompleteDir"
-                  :disabled="!form.incompleteDirEnabled"
-                  placeholder="/media/AiDisk_a1/incomplete"
-                />
+                <PathCombobox class="mt-1" v-model="form.incompleteDir" :disabled="!form.incompleteDirEnabled"
+                  placeholder="/media/AiDisk_a1/incomplete" />
               </div>
 
               <div class="divider"></div>
@@ -602,9 +527,11 @@
                 <input type="text" class="text-input" v-model="form.blocklistUrl" :disabled="!form.blocklistEnabled" />
               </div>
               <div class="blocklist-action-row">
-                <button class="md-btn md-btn-flat" @click="updateBlocklist" :disabled="updatingBlocklist || !form.blocklistEnabled">
+                <button class="md-btn md-btn-flat" @click="updateBlocklist"
+                  :disabled="updatingBlocklist || !form.blocklistEnabled">
                   <FluentIcon name="security" style="font-size: 16px;" />
-                  <span>{{ updatingBlocklist ? t('session.automation.blocklistUpdating') : t('session.automation.blocklistUpdate') }}</span>
+                  <span>{{ updatingBlocklist ? t('session.automation.blocklistUpdating') :
+                    t('session.automation.blocklistUpdate') }}</span>
                 </button>
                 <span class="blocklist-size" v-if="state.session?.['blocklist-size']">
                   {{ t('session.automation.blocklistRules', { count: state.session['blocklist-size'] }) }}
@@ -616,12 +543,8 @@
               <h4 class="sub-title">{{ t('session.automation.defaultTrackers') }}</h4>
               <div class="form-group">
                 <label class="form-label">{{ t('session.automation.defaultTrackersHint') }}</label>
-                <textarea
-                  class="textarea-input"
-                  rows="3"
-                  v-model="form.defaultTrackers"
-                  placeholder="udp://tracker.opentrackr.org:1337/announce&#10;http://tracker.openbittorrent.com:80/announce"
-                ></textarea>
+                <textarea class="textarea-input" rows="3" v-model="form.defaultTrackers"
+                  placeholder="udp://tracker.opentrackr.org:1337/announce&#10;http://tracker.openbittorrent.com:80/announce"></textarea>
               </div>
 
               <div class="divider"></div>
@@ -635,13 +558,8 @@
               </div>
               <div class="form-group">
                 <label class="form-label">{{ t('session.automation.doneScriptPath') }}</label>
-                <input
-                  type="text"
-                  class="text-input"
-                  v-model="form.scriptTorrentDoneFilename"
-                  :disabled="!form.scriptTorrentDoneEnabled"
-                  placeholder="/etc/storage/torrent_done.sh"
-                />
+                <input type="text" class="text-input" v-model="form.scriptTorrentDoneFilename"
+                  :disabled="!form.scriptTorrentDoneEnabled" placeholder="/etc/storage/torrent_done.sh" />
               </div>
             </div>
           </section>
@@ -1430,7 +1348,8 @@ useEscapeKey(() => {
 
 .form-check input[type="checkbox"] {
   cursor: pointer;
-  margin: 0 8px 0 0; /* 旧版浏览器不支持 flex gap 时的间距兜底 */
+  margin: 0 8px 0 0;
+  /* 旧版浏览器不支持 flex gap 时的间距兜底 */
   flex-shrink: 0;
 }
 
@@ -1447,12 +1366,13 @@ useEscapeKey(() => {
   margin-top: 4px;
 }
 
-.form-vertical-switches > * + * {
-  margin-top: 8px; /* 旧版浏览器垂直间距兜底 */
+.form-vertical-switches>*+* {
+  margin-top: 8px;
+  /* 旧版浏览器垂直间距兜底 */
 }
 
 @supports (gap: 8px) {
-  .form-vertical-switches > * + * {
+  .form-vertical-switches>*+* {
     margin-top: 0;
   }
 }
@@ -1646,9 +1566,17 @@ useEscapeKey(() => {
   margin: 14px 0;
 }
 
-.mt-1 { margin-top: 4px; }
-.mt-2 { margin-top: 8px; }
-.font-bold { font-weight: 600; }
+.mt-1 {
+  margin-top: 4px;
+}
+
+.mt-2 {
+  margin-top: 8px;
+}
+
+.font-bold {
+  font-weight: 600;
+}
 
 .blocklist-action-row {
   display: flex;

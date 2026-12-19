@@ -35,7 +35,10 @@
       </div>
       <div class="network-item">
         <span>{{ t('backstage.blocklist') }}</span>
-        <strong>{{ state.session?.['blocklist-size'] ? t('backstage.blocklistRules', { count: state.session['blocklist-size'] }) : '—' }}</strong>
+        <strong>{{ state.session?.['blocklist-size'] ? t('backstage.blocklistRules', {
+          count:
+            state.session['blocklist-size']
+        }) : '—' }}</strong>
       </div>
     </div>
 
@@ -45,11 +48,7 @@
           <FluentIcon :name="testingPort ? 'sync' : 'network_check'" />
           <span>{{ testingPort ? t('backstage.portTesting') : t('backstage.testPort') }}</span>
         </button>
-        <span
-          class="port-result"
-          v-if="portStatus !== null"
-          :class="portStatus ? 'ok' : 'bad'"
-        >
+        <span class="port-result" v-if="portStatus !== null" :class="portStatus ? 'ok' : 'bad'">
           <i></i>
           {{ portStatus ? t('backstage.portOpen') : t('backstage.portClosed') }}
         </span>
@@ -57,11 +56,8 @@
       </div>
 
       <div class="network-actions-right">
-        <button
-          class="network-btn"
-          @click="updateBlocklist"
-          :disabled="updatingBlocklist || !state.session?.['blocklist-enabled']"
-        >
+        <button class="network-btn" @click="updateBlocklist"
+          :disabled="updatingBlocklist || !state.session?.['blocklist-enabled']">
           <FluentIcon name="security" />
           <span>{{ updatingBlocklist ? t('backstage.blocklistUpdating') : t('backstage.blocklistUpdate') }}</span>
         </button>
@@ -248,7 +244,15 @@ async function updateBlocklist() {
   background: currentColor;
 }
 
-.port-result.ok { color: #2e7d32; }
-.port-result.bad { color: #c62828; }
-.port-result.muted { color: var(--md-text-secondary); }
+.port-result.ok {
+  color: #2e7d32;
+}
+
+.port-result.bad {
+  color: #c62828;
+}
+
+.port-result.muted {
+  color: var(--md-text-secondary);
+}
 </style>

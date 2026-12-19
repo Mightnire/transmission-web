@@ -46,23 +46,14 @@
               <span>{{ t('batchTags.currentSelectedTags') }}</span>
             </label>
             <div class="tags-chips-container selected-existing-pool">
-              <span
-                v-for="item in selectedTasksTags"
-                :key="item.tag"
-                class="tag-chip"
-                :class="{
-                  'tag-chip-to-remove': tagsToRemove.includes(item.tag),
-                  'tag-chip-current': !tagsToRemove.includes(item.tag)
-                }"
-              >
+              <span v-for="item in selectedTasksTags" :key="item.tag" class="tag-chip" :class="{
+                'tag-chip-to-remove': tagsToRemove.includes(item.tag),
+                'tag-chip-current': !tagsToRemove.includes(item.tag)
+              }">
                 <span class="chip-tag-name">{{ item.tag }}</span>
                 <span class="chip-count-badge" v-if="targetIds.length > 1">({{ item.count }})</span>
-                <button
-                  type="button"
-                  class="chip-remove-btn"
-                  @click="toggleTagRemoval(item.tag)"
-                  :title="tagsToRemove.includes(item.tag) ? t('batchTags.undoRemove') : t('batchTags.markRemove')"
-                >
+                <button type="button" class="chip-remove-btn" @click="toggleTagRemoval(item.tag)"
+                  :title="tagsToRemove.includes(item.tag) ? t('batchTags.undoRemove') : t('batchTags.markRemove')">
                   <FluentIcon :name="tagsToRemove.includes(item.tag) ? 'undo' : 'close'" size="12" />
                 </button>
               </span>
@@ -73,11 +64,7 @@
           <div class="form-section">
             <label class="section-label">{{ t('batchTags.activeTags') }}</label>
             <div class="tags-chips-container">
-              <span
-                v-for="tag in activeTags"
-                :key="tag"
-                class="tag-chip active-chip"
-              >
+              <span v-for="tag in activeTags" :key="tag" class="tag-chip active-chip">
                 {{ tag }}
                 <button class="chip-remove-btn" @click="removeTag(tag)" :title="t('common.delete')">
                   <FluentIcon name="close" size="12" />
@@ -93,14 +80,8 @@
           <div class="form-section">
             <label class="section-label">{{ t('batchTags.addCustomTag') }}</label>
             <div class="tag-input-row">
-              <input
-                ref="newTagInputRef"
-                type="text"
-                v-model="newTagInput"
-                class="fluent-input"
-                :placeholder="t('batchTags.inputPlaceholder')"
-                @keyup.enter="addCustomTag"
-              />
+              <input ref="newTagInputRef" type="text" v-model="newTagInput" class="fluent-input"
+                :placeholder="t('batchTags.inputPlaceholder')" @keyup.enter="addCustomTag" />
               <button class="fluent-btn-secondary add-tag-btn" @click="addCustomTag" :disabled="!newTagInput.trim()">
                 <FluentIcon name="add" />
                 <span>{{ t('batchTags.add') }}</span>
@@ -112,13 +93,8 @@
           <div class="form-section" v-if="existingTags.length > 0">
             <label class="section-label">{{ t('batchTags.existingTags') }}</label>
             <div class="tags-chips-container existing-pool">
-              <button
-                v-for="tag in existingTags"
-                :key="tag"
-                class="tag-chip selectable-chip"
-                :class="{ selected: isTagSelectedInPool(tag) }"
-                @click="onPoolTagClick(tag)"
-              >
+              <button v-for="tag in existingTags" :key="tag" class="tag-chip selectable-chip"
+                :class="{ selected: isTagSelectedInPool(tag) }" @click="onPoolTagClick(tag)">
                 <span>{{ tag }}</span>
                 <FluentIcon :name="isTagSelectedInPool(tag) ? 'check' : 'add'" size="12" class="chip-icon" />
               </button>
@@ -137,11 +113,7 @@
         <button class="fluent-btn-secondary" @click="close">
           {{ t('common.cancel') }}
         </button>
-        <button
-          class="fluent-btn-primary"
-          @click="applyTags"
-          :disabled="isSubmitDisabled"
-        >
+        <button class="fluent-btn-primary" @click="applyTags" :disabled="isSubmitDisabled">
           {{ isSubmitting ? t('common.loading') : t('common.save') }}
         </button>
       </div>
@@ -165,8 +137,8 @@ const targetIds = computed(() => {
   return state.selectedIds.length > 0
     ? state.selectedIds
     : state.selectedId !== null
-    ? [state.selectedId]
-    : [];
+      ? [state.selectedId]
+      : [];
 });
 
 // 从当前所有选中的种子中聚合各自包含的标签及频次
@@ -349,6 +321,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown, true));
     opacity: 0;
     transform: scale(0.96) translateY(4px);
   }
+
   to {
     opacity: 1;
     transform: scale(1) translateY(0);

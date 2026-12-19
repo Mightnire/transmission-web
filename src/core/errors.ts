@@ -40,18 +40,18 @@ const POSIX_ERROR_ENTRIES: ReadonlyArray<{
   helpKey?: string;
   actions?: SuggestedTorrentAction[];
 }> = [
-  { pattern: 'No space left on device', key: 'noSpace', helpKey: 'helpNoSpace', actions: ['setLocation'] },
-  { pattern: 'Permission denied', key: 'permissionDenied', helpKey: 'helpPermission', actions: ['setLocation'] },
-  { pattern: 'Read-only file system', key: 'readOnlyFs', helpKey: 'helpReadOnly', actions: ['setLocation', 'verify'] },
-  { pattern: 'No such file or directory', key: 'noSuchFile', helpKey: 'helpNoSuchFile', actions: ['setLocation', 'verify'] },
-  { pattern: 'Input/output error', key: 'ioError', helpKey: 'helpIoError', actions: ['verify'] },
-  { pattern: 'File exists', key: 'fileExists', helpKey: 'helpFileExists', actions: ['setLocation', 'verify'] },
-  { pattern: 'Invalid argument', key: 'invalidArgument', helpKey: 'helpInvalidArg', actions: ['setLocation'] },
-  { pattern: 'Too many open files', key: 'tooManyOpenFiles', helpKey: 'helpBusyOrOpenFiles', actions: ['verify'] },
-  { pattern: 'File name too long', key: 'nameTooLong', helpKey: 'helpNameTooLong', actions: ['setLocation'] },
-  { pattern: 'Device or resource busy', key: 'resourceBusy', helpKey: 'helpBusyOrOpenFiles', actions: ['verify'] },
-  { pattern: 'Operation not permitted', key: 'operationNotPermitted', helpKey: 'helpPermission', actions: ['setLocation'] },
-];
+    { pattern: 'No space left on device', key: 'noSpace', helpKey: 'helpNoSpace', actions: ['setLocation'] },
+    { pattern: 'Permission denied', key: 'permissionDenied', helpKey: 'helpPermission', actions: ['setLocation'] },
+    { pattern: 'Read-only file system', key: 'readOnlyFs', helpKey: 'helpReadOnly', actions: ['setLocation', 'verify'] },
+    { pattern: 'No such file or directory', key: 'noSuchFile', helpKey: 'helpNoSuchFile', actions: ['setLocation', 'verify'] },
+    { pattern: 'Input/output error', key: 'ioError', helpKey: 'helpIoError', actions: ['verify'] },
+    { pattern: 'File exists', key: 'fileExists', helpKey: 'helpFileExists', actions: ['setLocation', 'verify'] },
+    { pattern: 'Invalid argument', key: 'invalidArgument', helpKey: 'helpInvalidArg', actions: ['setLocation'] },
+    { pattern: 'Too many open files', key: 'tooManyOpenFiles', helpKey: 'helpBusyOrOpenFiles', actions: ['verify'] },
+    { pattern: 'File name too long', key: 'nameTooLong', helpKey: 'helpNameTooLong', actions: ['setLocation'] },
+    { pattern: 'Device or resource busy', key: 'resourceBusy', helpKey: 'helpBusyOrOpenFiles', actions: ['verify'] },
+    { pattern: 'Operation not permitted', key: 'operationNotPermitted', helpKey: 'helpPermission', actions: ['setLocation'] },
+  ];
 
 /**
  * HTTP status codes covered by tr_webGetResponseStr (web.c) plus 429 (which C maps to Unknown Error).

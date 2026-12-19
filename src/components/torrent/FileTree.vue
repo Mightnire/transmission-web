@@ -27,18 +27,15 @@
         <div class="priority-controls">
           <label class="batch-priority" :title="mobile ? undefined : t('fileTree.batchPriorityHint')">
             <span v-if="!mobileBatch">{{ t('fileTree.batchPriority') }}</span>
-            <select :aria-label="t('fileTree.batchPriority')" :disabled="applying" v-model.number="batchPriority" class="priority-select batch-priority-select" :class="priorityClass(batchPriority)">
+            <select :aria-label="t('fileTree.batchPriority')" :disabled="applying" v-model.number="batchPriority"
+              class="priority-select batch-priority-select" :class="priorityClass(batchPriority)">
               <option :value="1">{{ t('fileTree.priorityHigh') }}</option>
               <option :value="0">{{ t('fileTree.priorityNormal') }}</option>
               <option :value="-1">{{ t('fileTree.priorityLow') }}</option>
             </select>
           </label>
-          <button
-            class="batch-apply-btn"
-            @click="applyBatchPriority"
-            :disabled="!selectedFileCount || applying"
-            :title="mobile ? undefined : t('fileTree.batchPriorityHint')"
-          >
+          <button class="batch-apply-btn" @click="applyBatchPriority" :disabled="!selectedFileCount || applying"
+            :title="mobile ? undefined : t('fileTree.batchPriorityHint')">
             {{ t('fileTree.applyPriority') }}
           </button>
         </div>
@@ -48,86 +45,61 @@
     <!-- 树节点递归列表 -->
     <div class="file-nodes-list">
       <template v-for="node in treeRoot" :key="node.path">
-        <div
-          class="tree-row"
-          :style="{ '--depth': node.depth }"
-          :class="{
-            'is-dir': node.isDir,
-            'dir-open': node.isDir && !isCollapsed(node.path),
-            'file-selected': isNodeSelected(node),
-            'prio-high': !node.isDir && nodePriority(node) === 1,
-            'prio-low': !node.isDir && nodePriority(node) === -1,
-          }"
-          @click="toggleNodeSelection(node, $event)"
-          @contextmenu.prevent.stop="openNodeMenu($event, node)"
-        >
+        <div class="tree-row" :style="{ '--depth': node.depth }" :class="{
+          'is-dir': node.isDir,
+          'dir-open': node.isDir && !isCollapsed(node.path),
+          'file-selected': isNodeSelected(node),
+          'prio-high': !node.isDir && nodePriority(node) === 1,
+          'prio-low': !node.isDir && nodePriority(node) === -1,
+        }" @click="toggleNodeSelection(node, $event)" @contextmenu.prevent.stop="openNodeMenu($event, node)">
           <!-- 当前层级的树形引导线 -->
           <span class="tree-guides" aria-hidden="true" v-if="node.depth > 0">
-            <span
-              v-for="(last, index) in node.ancestorLast"
-              :key="`guide-${index}`"
-              class="guide-col guide-ancestor"
-              :class="{ 'guide-stop': last }"
-            ></span>
+            <span v-for="(last, index) in node.ancestorLast" :key="`guide-${index}`" class="guide-col guide-ancestor"
+              :class="{ 'guide-stop': last }"></span>
             <span class="guide-col guide-current" :class="{ 'guide-stop': node.isLast }"></span>
           </span>
 
           <!-- 折叠展开图标 (目录专用) -->
-          <FluentIcon :name="isCollapsed(node.path) ? 'chevron_right' : 'expand_more'" class="expand-icon" v-if="node.isDir" @click.stop="toggleCollapse(node.path)" />
+          <FluentIcon :name="isCollapsed(node.path) ? 'chevron_right' : 'expand_more'" class="expand-icon"
+            v-if="node.isDir" @click.stop="toggleCollapse(node.path)" />
           <span class="expand-placeholder" v-else></span>
 
-          <input v-if="mobileBatch" type="checkbox" class="tree-checkbox"
-            :aria-label="node.name" :checked="isNodeSelected(node)" :disabled="applying"
+          <input v-if="mobileBatch" type="checkbox" class="tree-checkbox" :aria-label="node.name"
+            :checked="isNodeSelected(node)" :disabled="applying"
             :indeterminate.prop="node.isDir && !isNodeSelected(node) && nodeFileIndices(node).some(i => selectedFiles.has(i))"
             @click.stop="toggleNodeSelection(node, $event)" />
           <!-- 下载勾选与批量选择互斥，避免触发下载设置。 -->
-          <input v-else
-            type="checkbox"
-            class="tree-checkbox"
-            :checked="isNodeWanted(node)"
-            :title="t('fileTree.wantedHint')"
-            @click.stop
-            @change="onCheckChange(node, $event)"
-          />
+          <input v-else type="checkbox" class="tree-checkbox" :checked="isNodeWanted(node)"
+            :title="t('fileTree.wantedHint')" @click.stop @change="onCheckChange(node, $event)" />
 
           <!-- 目录/文件图标 -->
-          <FluentIcon :name="node.isDir ? (isCollapsed(node.path) ? 'folder' : 'folder_open') : 'insert_drive_file'" class="node-type-icon" />
+          <FluentIcon :name="node.isDir ? (isCollapsed(node.path) ? 'folder' : 'folder_open') : 'insert_drive_file'"
+            class="node-type-icon" />
 
           <!-- 名称 -->
-          <span
-            class="node-name"
-            :class="{
-              'name-prio-high': !node.isDir && nodePriority(node) === 1,
-              'name-prio-low': !node.isDir && nodePriority(node) === -1,
-            }"
-            :title="node.name"
-          >{{ node.name }}</span>
+          <span class="node-name" :class="{
+            'name-prio-high': !node.isDir && nodePriority(node) === 1,
+            'name-prio-low': !node.isDir && nodePriority(node) === -1,
+          }" :title="node.name">{{ node.name }}</span>
 
           <!-- 文件大小与进度条 -->
           <div class="node-meta">
             <span class="node-size">{{ formatBytes(node.size) }}</span>
             <div class="mini-progress-track">
-              <div
-                class="mini-progress-bar"
-                :style="{ width: `${node.progress * 100}%` }"
-              ></div>
+              <div class="mini-progress-bar" :style="{ width: `${node.progress * 100}%` }"></div>
             </div>
             <span class="node-pct">{{ (node.progress * 100).toFixed(0) }}%</span>
 
             <!-- 重命名按钮 -->
-            <button v-if="!mobileBatch" class="rename-file-btn" @click.stop="renamePath(node)" :title="t('fileTree.renameTitle')">
+            <button v-if="!mobileBatch" class="rename-file-btn" @click.stop="renamePath(node)"
+              :title="t('fileTree.renameTitle')">
               <FluentIcon name="edit" style="font-size: 14px;" />
             </button>
 
             <!-- 优先级调整 (仅文件) -->
-            <select
-              v-if="!node.isDir && !mobileBatch"
-              class="priority-select"
-              :class="priorityClass(nodePriority(node))"
-              :value="fileStats[node.fileIndex!]?.priority ?? 0"
-              @click.stop
-              @change="changePriority(node.fileIndex!, $event)"
-            >
+            <select v-if="!node.isDir && !mobileBatch" class="priority-select"
+              :class="priorityClass(nodePriority(node))" :value="fileStats[node.fileIndex!]?.priority ?? 0" @click.stop
+              @change="changePriority(node.fileIndex!, $event)">
               <option :value="1">{{ t('fileTree.priorityHigh') }}</option>
               <option :value="0">{{ t('fileTree.priorityNormal') }}</option>
               <option :value="-1">{{ t('fileTree.priorityLow') }}</option>
@@ -139,13 +111,8 @@
   </div>
 
   <Teleport to="body">
-    <div
-      class="file-context-menu"
-      v-if="contextMenu.open && contextNode"
-      :style="{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }"
-      @click.stop
-      @contextmenu.prevent
-    >
+    <div class="file-context-menu" v-if="contextMenu.open && contextNode"
+      :style="{ top: `${contextMenu.y}px`, left: `${contextMenu.x}px` }" @click.stop @contextmenu.prevent>
       <div class="context-menu-title" :title="contextNode.name">{{ contextNode.name }}</div>
       <button class="context-menu-item" @click="contextRename">
         <FluentIcon name="edit" />
@@ -198,7 +165,7 @@ try {
   Object.keys(localStorage)
     .filter((k) => k.startsWith('tr_tree_collapsed_'))
     .forEach((k) => localStorage.removeItem(k));
-} catch {}
+} catch { }
 
 const collapsedSet = ref<Set<string>>(
   sessionCollapsedCache.get(props.torrentId) || new Set()
@@ -612,7 +579,11 @@ async function changePriority(index: number, e: Event) {
   flex-wrap: wrap;
 }
 
-.priority-controls { display: flex; align-items: center; gap: 8px; }
+.priority-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
 .batch-priority {
   display: inline-flex;
@@ -914,16 +885,59 @@ async function changePriority(index: number, e: Event) {
 }
 
 @media (max-width: 767px) {
-  .file-tree-header { padding: 4px 10px; gap: 4px 8px; }
-  .file-tree-summary { flex: 1 1 150px; font-size: 11px; }
-  .file-tree-actions { width: 100%; gap: 4px 8px; }
-  .batch-link, .batch-apply-btn { min-height: 38px; font-size: 13px; }
-  .batch-link { background: transparent; border: none; padding: 0 4px; color: var(--fluent-accent); }
-  .file-tree-selection { flex: 1 0 auto; font-size: 12px; }
-  .priority-controls { margin-left: auto; }
-  .batch-mode .batch-apply-btn:not(:disabled) { background: var(--fluent-accent); color: white; }
-  .priority-select { height: 36px; font-size: 13px; max-width: 35vw; }
-  .file-nodes-list { min-height: 0; overscroll-behavior: contain; }
+  .file-tree-header {
+    padding: 4px 10px;
+    gap: 4px 8px;
+  }
+
+  .file-tree-summary {
+    flex: 1 1 150px;
+    font-size: 11px;
+  }
+
+  .file-tree-actions {
+    width: 100%;
+    gap: 4px 8px;
+  }
+
+  .batch-link,
+  .batch-apply-btn {
+    min-height: 38px;
+    font-size: 13px;
+  }
+
+  .batch-link {
+    background: transparent;
+    border: none;
+    padding: 0 4px;
+    color: var(--fluent-accent);
+  }
+
+  .file-tree-selection {
+    flex: 1 0 auto;
+    font-size: 12px;
+  }
+
+  .priority-controls {
+    margin-left: auto;
+  }
+
+  .batch-mode .batch-apply-btn:not(:disabled) {
+    background: var(--fluent-accent);
+    color: white;
+  }
+
+  .priority-select {
+    height: 36px;
+    font-size: 13px;
+    max-width: 35vw;
+  }
+
+  .file-nodes-list {
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+
   .tree-row {
     display: grid;
     grid-template-columns: 30px 28px 18px minmax(0, 1fr);
@@ -936,8 +950,16 @@ async function changePriority(index: number, e: Event) {
     min-height: 54px;
     gap: 3px 4px;
   }
-  .mini-progress-track { display: none; }
-  .tree-guides { left: 19px; bottom: -1px; }
+
+  .mini-progress-track {
+    display: none;
+  }
+
+  .tree-guides {
+    left: 19px;
+    bottom: -1px;
+  }
+
   .tree-row.dir-open::after {
     content: '';
     position: absolute;
@@ -948,32 +970,130 @@ async function changePriority(index: number, e: Event) {
     background: var(--md-text-disabled);
     pointer-events: none;
   }
-  .guide-col { width: var(--indent); }
-  .guide-col::before, .guide-current::after { left: 0; background: var(--md-text-disabled); }
-  .guide-current.guide-stop::before { bottom: auto; height: var(--branch-y); }
-  .guide-current::after { top: var(--branch-y); width: calc(var(--indent) - 8px); }
-  .tree-row:not(.is-dir) .guide-current::after { width: calc(var(--indent) + 13px); }
-  .tree-row.is-dir .node-name { font-weight: 600; }
-  .expand-placeholder { grid-area: 1 / 1; width: 30px; flex-shrink: 0; }
-  .expand-icon { grid-area: 1 / 1; width: 30px; height: 32px; padding: 5px; }
-  .tree-checkbox { grid-area: 1 / 2; margin: 0 6px; }
-  .node-type-icon { grid-area: 1 / 3; width: 18px; margin: 0; flex-shrink: 0; }
-  .node-name { grid-area: 1 / 4; font-size: 13px; margin: 0; }
-  .node-meta { grid-area: 2 / 2 / 3 / -1; margin: 0; font-size: 12px; flex-wrap: wrap; }
-  .rename-file-btn { width: 36px; height: 36px; margin-left: auto; }
-  .batch-mode .node-meta { pointer-events: none; }
-  .batch-mode .tree-row { min-height: 56px; }
+
+  .guide-col {
+    width: var(--indent);
+  }
+
+  .guide-col::before,
+  .guide-current::after {
+    left: 0;
+    background: var(--md-text-disabled);
+  }
+
+  .guide-current.guide-stop::before {
+    bottom: auto;
+    height: var(--branch-y);
+  }
+
+  .guide-current::after {
+    top: var(--branch-y);
+    width: calc(var(--indent) - 8px);
+  }
+
+  .tree-row:not(.is-dir) .guide-current::after {
+    width: calc(var(--indent) + 13px);
+  }
+
+  .tree-row.is-dir .node-name {
+    font-weight: 600;
+  }
+
+  .expand-placeholder {
+    grid-area: 1 / 1;
+    width: 30px;
+    flex-shrink: 0;
+  }
+
+  .expand-icon {
+    grid-area: 1 / 1;
+    width: 30px;
+    height: 32px;
+    padding: 5px;
+  }
+
+  .tree-checkbox {
+    grid-area: 1 / 2;
+    margin: 0 6px;
+  }
+
+  .node-type-icon {
+    grid-area: 1 / 3;
+    width: 18px;
+    margin: 0;
+    flex-shrink: 0;
+  }
+
+  .node-name {
+    grid-area: 1 / 4;
+    font-size: 13px;
+    margin: 0;
+  }
+
+  .node-meta {
+    grid-area: 2 / 2 / 3 / -1;
+    margin: 0;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+
+  .rename-file-btn {
+    width: 36px;
+    height: 36px;
+    margin-left: auto;
+  }
+
+  .batch-mode .node-meta {
+    pointer-events: none;
+  }
+
+  .batch-mode .tree-row {
+    min-height: 56px;
+  }
 }
+
 @media (max-width: 420px) {
-  .priority-controls { width: 100%; }
-  .batch-priority, .batch-apply-btn { flex: 1; }
-  .batch-priority-select { width: 100%; max-width: none; }
-  .file-tree-header > .batch-apply-btn { flex: none; }
+  .priority-controls {
+    width: 100%;
+  }
+
+  .batch-priority,
+  .batch-apply-btn {
+    flex: 1;
+  }
+
+  .batch-priority-select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .file-tree-header>.batch-apply-btn {
+    flex: none;
+  }
 }
+
 @media (min-width: 560px) and (max-width: 767px) {
-  .file-tree-container .tree-row { display: flex; min-height: 48px; padding-block: 4px; --branch-y: 50%; min-width: calc(470px + var(--depth) * var(--indent)); }
-  .tree-row .node-meta { gap: 8px; margin-left: auto; flex-wrap: nowrap; }
-  .tree-row .node-name { min-width: 0; margin-right: 8px; }
-  .tree-row .expand-icon { flex-shrink: 0; }
+  .file-tree-container .tree-row {
+    display: flex;
+    min-height: 48px;
+    padding-block: 4px;
+    --branch-y: 50%;
+    min-width: calc(470px + var(--depth) * var(--indent));
+  }
+
+  .tree-row .node-meta {
+    gap: 8px;
+    margin-left: auto;
+    flex-wrap: nowrap;
+  }
+
+  .tree-row .node-name {
+    min-width: 0;
+    margin-right: 8px;
+  }
+
+  .tree-row .expand-icon {
+    flex-shrink: 0;
+  }
 }
 </style>

@@ -24,88 +24,58 @@
       </div>
 
       <!-- 下行速率 (点击呼出限速弹层) -->
-      <button
-        class="status-btn speed-btn down"
-        :class="{
-          active: speedFlyout.open && speedFlyout.type === 'down',
-          'is-limited': isDownLimited,
-          'is-turtle': isTurtleActive,
-          'is-regular-limit': isDownLimited && !isTurtleActive
-        }"
-        @click.stop="toggleSpeedFlyout('down')"
-        :title="downLimitTooltip"
-      >
+      <button class="status-btn speed-btn down" :class="{
+        active: speedFlyout.open && speedFlyout.type === 'down',
+        'is-limited': isDownLimited,
+        'is-turtle': isTurtleActive,
+        'is-regular-limit': isDownLimited && !isTurtleActive
+      }" @click.stop="toggleSpeedFlyout('down')" :title="downLimitTooltip">
         <FluentIcon name="arrow_downward" class="status-icon text-info" />
         <span class="speed-val">{{ formatSpeed(state.stats?.downloadSpeed) }}</span>
-        <span
-          class="limit-indicator"
+        <span class="limit-indicator"
           :class="{ 'turtle-limit': isTurtleActive, 'regular-limit': isDownLimited && !isTurtleActive }"
-          v-if="isDownLimited"
-        >
+          v-if="isDownLimited">
           [{{ formatBytes(downLimitBytes) }}/s]
         </span>
       </button>
 
       <!-- 上行速率 (点击呼出限速弹层) -->
-      <button
-        class="status-btn speed-btn up"
-        :class="{
-          active: speedFlyout.open && speedFlyout.type === 'up',
-          'is-limited': isUpLimited,
-          'is-turtle': isTurtleActive,
-          'is-regular-limit': isUpLimited && !isTurtleActive
-        }"
-        @click.stop="toggleSpeedFlyout('up')"
-        :title="upLimitTooltip"
-      >
+      <button class="status-btn speed-btn up" :class="{
+        active: speedFlyout.open && speedFlyout.type === 'up',
+        'is-limited': isUpLimited,
+        'is-turtle': isTurtleActive,
+        'is-regular-limit': isUpLimited && !isTurtleActive
+      }" @click.stop="toggleSpeedFlyout('up')" :title="upLimitTooltip">
         <FluentIcon name="arrow_upward" class="status-icon text-success" />
         <span class="speed-val">{{ formatSpeed(state.stats?.uploadSpeed) }}</span>
-        <span
-          class="limit-indicator"
+        <span class="limit-indicator"
           :class="{ 'turtle-limit': isTurtleActive, 'regular-limit': isUpLimited && !isTurtleActive }"
-          v-if="isUpLimited"
-        >
+          v-if="isUpLimited">
           [{{ formatBytes(upLimitBytes) }}/s]
         </span>
       </button>
 
       <!-- 乌龟临时限速快捷切换 -->
-      <button
-        class="status-btn turtle-btn"
-        :class="{ active: state.session?.['alt-speed-enabled'] }"
-        @click="toggleTurtleMode"
-        :title="t('toolbar.turtle')"
-      >
+      <button class="status-btn turtle-btn" :class="{ active: state.session?.['alt-speed-enabled'] }"
+        @click="toggleTurtleMode" :title="t('toolbar.turtle')">
         <FluentIcon name="speed" class="status-icon" />
       </button>
 
       <!-- 视图模式切换 (表格 / 卡片，Office 独立按钮组) -->
       <div class="view-switch-group" role="group" :aria-label="t('statusbar.tableView')">
-        <button
-          class="status-btn view-mode-btn"
-          :class="{ active: state.viewMode === 'table' }"
-          @click="setViewMode('table')"
-          :title="t('statusbar.tableView')"
-        >
+        <button class="status-btn view-mode-btn" :class="{ active: state.viewMode === 'table' }"
+          @click="setViewMode('table')" :title="t('statusbar.tableView')">
           <FluentIcon name="table_chart" class="status-icon" />
         </button>
-        <button
-          class="status-btn view-mode-btn"
-          :class="{ active: state.viewMode === 'cards' }"
-          @click="setViewMode('cards')"
-          :title="t('statusbar.cardsView')"
-        >
+        <button class="status-btn view-mode-btn" :class="{ active: state.viewMode === 'cards' }"
+          @click="setViewMode('cards')" :title="t('statusbar.cardsView')">
           <FluentIcon name="grid_view" class="status-icon" />
         </button>
       </div>
 
       <!-- 紧凑密度切换 -->
-      <button
-        class="status-btn"
-        :class="{ active: state.compactDensity }"
-        @click="toggleCompactDensity"
-        :title="t('statusbar.compactDensity')"
-      >
+      <button class="status-btn" :class="{ active: state.compactDensity }" @click="toggleCompactDensity"
+        :title="t('statusbar.compactDensity')">
         <FluentIcon name="format_line_spacing" class="status-icon" />
       </button>
     </div>
@@ -124,14 +94,8 @@
           <span>{{ t('common.enabled') }}</span>
         </label>
         <div class="flyout-input-row">
-          <input
-            type="number"
-            class="num-input flyout-num"
-            v-model.number="speedFlyout.limit"
-            :disabled="!speedFlyout.enabled"
-            min="0"
-            step="50"
-          />
+          <input type="number" class="num-input flyout-num" v-model.number="speedFlyout.limit"
+            :disabled="!speedFlyout.enabled" min="0" step="50" />
           <span class="unit-txt">KB/s</span>
         </div>
       </div>
@@ -654,9 +618,17 @@ onUnmounted(() => {
 }
 
 /* 颜色助手 */
-.text-info { color: var(--md-info) !important; }
-.text-success { color: var(--md-success) !important; }
-.text-warning { color: var(--md-warning) !important; }
+.text-info {
+  color: var(--md-info) !important;
+}
+
+.text-success {
+  color: var(--md-success) !important;
+}
+
+.text-warning {
+  color: var(--md-warning) !important;
+}
 
 
 @media (max-width: 1024px) {
