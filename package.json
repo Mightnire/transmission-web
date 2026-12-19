@@ -7,8 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc && vite build",
-    "preview": "vite preview",
-    "lint:vars": "node scripts/scan-css-vars.js"
+    "preview": "vite preview"
   },
   "dependencies": {
     "vue": "^3.4.21"
