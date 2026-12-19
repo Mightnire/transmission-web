@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   // 路由器反向代理配置（支持环境变量动态覆盖，默认对齐物理路由器）
-  const routerHost = env.TRANSMISSION_HOST || env.VITE_ROUTER_HOST || '192.168.2.1';
+  const routerHost = env.TRANSMISSION_HOST || env.VITE_ROUTER_HOST || '192.168.2.242';
   const routerPort = env.TRANSMISSION_PORT || env.VITE_ROUTER_PORT || '9091';
   const routerUser = env.TRANSMISSION_USER ?? env.VITE_ROUTER_USER ?? 'admin';
   const routerPass = env.TRANSMISSION_PASS ?? env.VITE_ROUTER_PASS ?? 'admin';
